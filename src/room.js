@@ -1,7 +1,7 @@
 // 連線房間：以 PeerJS 公用伺服器交換連線資訊，對戰資料由兩台裝置直接互傳（連不上時經中繼）。
 // 送出的只有亂數房號與遊戲資料。
 import { Peer } from 'peerjs';
-const PRE = 'xiaojinlu-duel-', wait = 20000;
+const PRE = 'xianxia-duel-', wait = 20000;
 const ERR = { 'peer-unavailable': '找不到這個房間，請確認房號，或請對方重新開房。', network: '連不上配對伺服器，請檢查網路後再試。', 'server-error': '配對伺服器暫時無法使用，請稍後再試。', 'browser-incompatible': '這個瀏覽器不支援聯機，請改用 Chrome、Safari 或 Edge。', webrtc: '兩台裝置無法建立連線，請換個網路（例如改用同一個 Wi-Fi）再試。' };
 export const newCode = () => String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
 

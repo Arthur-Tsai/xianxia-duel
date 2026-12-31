@@ -1,8 +1,8 @@
-# 霄燼錄
+# 仙霞對決
 
-原創修仙題材 5v5 MOBA，單人對電腦。角色、地圖、模型、音效皆為原創，並由程式生成。
+原創修仙題材 5v5 MOBA，可雙人聯機，也可單人對電腦。角色、地圖、模型、音效皆為原創，並由程式生成。
 
-- 直接玩：https://arthur-tsai.github.io/molan/ （手機、電腦皆可）
+- 直接玩：https://arthur-tsai.github.io/xianxia-duel/ （手機、電腦皆可）
 - 手機：左手搖桿、右手技能鍵；直拿時畫面會自動轉橫
 - 開發：`npm install`、`npm run dev`（http://localhost:5210）
 - 測試：`npm test`

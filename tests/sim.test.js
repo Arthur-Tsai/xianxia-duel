@@ -1,0 +1,20 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Sim, DT } from '../src/sim.js'; import { HERO_IDS, HEROES } from '../src/heroes.js'; import { ITEMS, itemCost } from '../src/items.js';
+import { WALLS, TOWERS, CAMPS, SPAWN, closestOnSeg, dist } from '../src/map.js';
+const T = ['yan', 'zhi', 'zhu', 'ling', 'heng'], mk = (o = {}) => new Sim({ blue: T, red: ['pan', 'zhi', 'lei', 'shuang', 'heng'], player: 0, seed: 5, ...o }), run = (s, sec) => { for (let i = 0; i < sec / DT; i++) { s.tick(); s.events.length = 0; } };
+
+test('兩隊出生點能走到每座塔與每個野怪營地', () => { const s = mk(); for (const p of [...TOWERS, ...CAMPS]) for (const q of SPAWN) assert.ok(s.nav.path(q.x, q.z, p.x, p.z).length, JSON.stringify(p)); });
+test('尋路不會穿牆', () => { const s = mk(), p = s.nav.path(-52, -40, -52, -24); let [x, z] = [-52, -40]; for (const q of p) { assert.ok(s.nav.los(x, z, q.x, q.z)); x = q.x; z = q.z; } });
+test('移動指令會抵達目的地', () => { const s = mk(), u = s.player; s.command(u, { type: 'move', x: -70, z: 0 }); run(s, 9); assert.ok(Math.hypot(u.x + 70, u.z) < 2, `${u.x},${u.z}`); });
+test('每個英雄的每個技能都能施放，並進入冷卻與扣魔', () => {
+  for (const id of HERO_IDS) for (let i = 0; i < 3; i++) { const s = mk({ blue: [id, ...T.filter(h => h !== id).slice(0, 4)] }), u = s.player, e = s.heroes[5]; u.level = 15; s.recalc(u); u.mp = u.maxMp; for (const h of s.heroes) h.bot = false, h.ai.t = 1e9; u.x = 0; u.z = 0; e.x = 3; e.z = 0; s.updateVision(); const hp = e.hp, mp = u.mp; assert.ok(s.cast(u, i, e.x, e.z), HEROES[id].skills[i].n); assert.ok(u.cds[i] > 0 && u.mp < mp); run(s, 3); assert.ok(Number.isFinite(e.hp) && Number.isFinite(u.x)); const a = HEROES[id].skills[i].ai; if (['poke', 'burst', 'gap', 'near', 'multi', 'unit', 'snipe', 'zone', 'peel'].includes(a)) assert.ok(e.hp < hp || !e.alive, `${HEROES[id].skills[i].n} 沒有造成傷害`); assert.equal(s.cast(u, i, e.x, e.z), false); }
+});
+test('購買會扣錢，材料可折抵', () => { const s = mk(), u = s.player; u.autoBuy = false; u.gold = 3000; assert.ok(s.buy(u, 'blade')); assert.equal(itemCost('cleave', u.items), ITEMS.cleave.g - 300); assert.ok(s.buy(u, 'cleave')); assert.deepEqual(u.items, ['cleave']); assert.equal(u.gold, 900); assert.equal(s.buy(u, 'cleave'), false); });
+test('外塔未倒時內塔與靈樞免疫', () => { const s = mk(), t = s.units.find(u => u.type === 'tower' && u.team === 1 && u.tier === 2), c = s.units.find(u => u.type === 'core' && u.team === 1); assert.equal(s.damage(s.player, t, 500, 't'), 0); assert.equal(s.damage(s.player, c, 500, 't'), 0); });
+test('草叢會隱藏英雄', () => { const s = mk(), e = s.heroes[5], u = s.player; for (const h of s.heroes) h.x = -90; e.x = -18; e.z = -43; u.x = -10; u.z = -45; s.updateVision(); assert.equal(e.vis[0], false); u.x = -17; s.updateVision(); assert.equal(e.vis[0], true); });
+test('陣亡後會重生', () => { const s = mk(), u = s.player; s.damage(s.heroes[5], u, 99999, 't'); assert.equal(u.alive, false); run(s, 12); assert.equal(u.alive, true); assert.equal(s.kills[1], 1); });
+test('對戰 6 分鐘：沒有卡牆、數值正常、有升級', () => { const s = mk({ player: -1 }); for (let k = 0; k < 72; k++) { run(s, 5); for (const u of s.units) { assert.ok(Number.isFinite(u.x + u.z + u.hp + u.ang)); if (u.type === 'hero' && u.alive && !u.dash) for (const w of WALLS) { const [cx, cz] = closestOnSeg(u.x, u.z, w[0], w[1], w[2], w[3]); assert.ok(dist({ x: cx, z: cz }, u) > w[4] - .3, `${u.hid} 卡進牆 ${u.x},${u.z}`); } } } assert.ok(s.heroes.every(h => h.level >= 3)); });
+test('搖桿：能移動、不穿牆、邊走邊打，放開即停', () => {
+  const s = mk(), u = s.player, e = s.heroes[5]; for (const h of s.heroes) h.ai.t = 1e9; u.x = -45; u.z = 3; u.stick = { x: 0, z: -1 }; run(s, 4); assert.ok(u.z < 0 && u.z > -9 || Math.abs(u.x + 45) > 1 || u.z < -14); for (const w of WALLS) { const [cx, cz] = closestOnSeg(u.x, u.z, w[0], w[1], w[2], w[3]); assert.ok(Math.hypot(cx - u.x, cz - u.z) > w[4]); }
+  u.x = 0; u.z = 0; e.x = 2; e.z = 0; s.updateVision(); u.stick = { x: 0, z: 1 }; u.atkT = e; const hp = e.hp + s.shieldOf(e); run(s, .6); assert.ok(e.hp + s.shieldOf(e) < hp); assert.ok(u.z > .3); u.stick = null; u.atkT = null; e.x = 60; const z = u.z; run(s, .5); assert.ok(Math.abs(u.z - z) < .1);
+});

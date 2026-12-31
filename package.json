@@ -1,0 +1,14 @@
+{
+  "name": "molan",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5210 --strictPort",
+    "test": "node --test tests/sim.test.js",
+    "balance": "node scripts/balance.js",
+    "build": "vite build"
+  },
+  "dependencies": { "three": "^0.188.0" },
+  "devDependencies": { "vite": "^8.4.6", "vite-plugin-singlefile": "^2.3.4" }
+}

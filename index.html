@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>墨嵐界</title><meta name="claude:search" content="墨嵐界：原創東方奇幻 5v5 MOBA 遊戲，單人對電腦。選一位英雄，沿三路推倒敵塔並擊碎對方靈樞。3D 低多邊形斜俯視畫面，手機以搖桿和技能鍵操作，電腦用滑鼠鍵盤。An original 5v5 three-lane MOBA battle arena game against bots, playable on phones."><link rel="stylesheet" href="/src/style.css"></head>
+<body><div id="app">
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<main id="menu">
+  <header><h1>墨嵐界</h1><p>三路五對五。推倒鎮靈塔，擊碎對方靈樞。</p></header>
+  <section id="detail"></section>
+  <section id="picker"><div id="cards"></div>
+    <div class="row"><div id="diff" role="radiogroup" aria-label="電腦難度"></div><button id="start" class="primary">進入戰場</button></div>
+  </section>
+</main>
+<div id="hud" hidden>
+  <div id="top"><span class="b" id="kb">0</span><span id="clock">0:00</span><span class="r" id="kr">0</span></div>
+  <div id="heads"></div><div id="feed"></div><div id="ann"></div><div id="tip"></div>
+  <div id="dead" hidden></div>
+  <canvas id="mini" width="300" height="174"></canvas>
+  <div id="bar">
+    <div id="port"><i id="pic"></i><b id="lvl">1</b></div>
+    <div id="mid"><div id="skills"></div><div class="meter hp"><i id="hpf"></i><u id="shf"></u><span id="hpt"></span></div><div class="meter mp"><i id="mpf"></i><span id="mpt"></span></div><div class="meter xp"><i id="xpf"></i></div></div>
+    <div id="inv"><div id="slots"></div><button id="gold" title="商店 (P)"></button></div>
+  </div>
+  <div id="stats"></div><button id="help" title="暫停與說明 (Esc)">說明 Esc</button><button id="bd">戰績</button>
+  <div id="stick"><i></i></div>
+  <button class="atk" data-atk="any">攻</button><button class="atk sm m" data-atk="minion">兵</button><button class="atk sm t" data-atk="tower">塔</button><div id="cancel">取消</div>
+</div>
+<div id="shop" class="panel" hidden></div><div id="board" class="panel" hidden></div><div id="modal" hidden></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body></html>

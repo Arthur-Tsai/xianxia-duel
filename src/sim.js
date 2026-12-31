@@ -261,6 +261,8 @@ export class Sim {
   // 敵方依難度反應；隊友固定為普通水準
   aiSkill(u) { return u.team === 0 && this.player ? 1 : this.difficulty; }
   startAttack(u, t) { u.ang = Math.atan2(t.z - u.z, t.x - u.x); const p = 1 / u.st.as; u.atkCd = p; u.wind = Math.min(.35, p * .28); u.windT = t; this.emit('attack', { u, dur: u.wind }); }
+  // 附近沒有目標時的空揮：只有動作，不造成傷害
+  swing(u) { if (u.wind > 0 || u.atkCd > 0 || this.time < u.swingEnd) return; if (u.stick) u.ang = Math.atan2(u.stick.z, u.stick.x); u.swingEnd = this.time + .42; this.emit('attack', { u, dur: .13, whiff: true }); }
   inRange(u, t, e = 0) { return dist(u, t) <= u.st.range + t.r * .8 + e; }
   engage(u, t, dt) {
     if (this.inRange(u, t)) { u.path = null; if (u.atkCd <= 0) this.startAttack(u, t); return; }
@@ -268,6 +270,8 @@ export class Sim {
     this.follow(u, dt);
   }
   actHero(u, dt) {
+    if (this.time - u.swingAt < .3) this.swing(u); u.swingAt = undefined;
+    if (u.atkT && this.time > u.atkEnd) { u.atkT = null; u.atkEnd = undefined; }
     if (u.stick) { u.recall = 0; const t = u.atkT; if (t && u.atkCd <= 0 && this.canHit(u, t) && t.vis[u.team] && this.inRange(u, t)) return this.startAttack(u, t); this.toward(u, u.x + u.stick.x * 5, u.z + u.stick.z * 5, dt); return; }
     if (u.recall) return; const o = u.order;
     if (o?.type === 'attack') { const t = o.target; if (!this.canHit(u, t) || !t.vis[u.team]) { u.order = null; u.path = null; } else return this.engage(u, t, dt); }

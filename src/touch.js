@@ -17,7 +17,7 @@ export function createTouch(api) {
 
   // 普攻：英雄優先；另有只打小兵、只打塔的按鍵
   const find = (mode, far) => { const s = sim(), u = me(), R = u.st.range + far; let b = null, bs = 1e9; for (const t of s.units) { if (t.team === 0 || !t.vis[0] || !s.canHit(u, t)) continue; const tower = t.type === 'tower' || t.type === 'core', d = dist(u, t) - t.r * .8; if (d > R || (mode === 'tower' && !tower) || (mode === 'minion' && (tower || t.type === 'hero'))) continue; const v = mode === 'minion' ? t.hp / 40 + d : t.type === 'hero' ? -60 + d + t.hp / t.maxHp * 6 : tower ? 12 + d : d + t.hp / t.maxHp * 3 + (t.type === 'monster' && !t.target ? 6 : 0); if (v < bs) { bs = v; b = t; } } return b; };
-  for (const b of document.querySelectorAll('[data-atk]')) b.addEventListener('pointerdown', e => { if (!S.touch || !live()) return; e.preventDefault(); cap(b, e); atk = { id: e.pointerId, mode: b.dataset.atk, el: b, t: 0 }; b.classList.add('down'); me().recall = 0; });
+  for (const b of document.querySelectorAll('[data-atk]')) b.addEventListener('pointerdown', e => { if (!S.touch || !live()) return; e.preventDefault(); cap(b, e); atk = { id: e.pointerId, mode: b.dataset.atk, el: b, t: 0 }; b.classList.add('down'); me().recall = 0; me().atkEnd = undefined; atk.at = sim().time; T.update(); });
 
   // 技能：拖曳瞄準，輕點自動瞄準，拖到「取消」放開則不施放
   const auto = i => {
@@ -37,13 +37,13 @@ export function createTouch(api) {
   const endCast = ok => { const c = cast; if (!c) return; const go = ok && !c.off && live() && me().alive, p = go && point(); cast = null; c.el.classList.remove('down'); cancel.classList.remove('on', 'hot'); if (go) { if (c.i === 9) { if (!sim().flash(me(), p.x, p.z)) play('no'); } else castNow(c.i, p); } };
 
   addEventListener('pointermove', e => { const p = pt(e); if (stick?.id === e.pointerId) moveStick(p); if (cast?.id === e.pointerId) aimAt(p); });
-  const up = ok => e => { if (stick?.id === e.pointerId) endStick(); if (atk?.id === e.pointerId) { atk.el.classList.remove('down'); atk = null; if (me()) me().atkT = null; } if (cast?.id === e.pointerId) endCast(ok); };
+  const up = ok => e => { if (stick?.id === e.pointerId) endStick(); if (atk?.id === e.pointerId) { atk.el.classList.remove('down'); const u = me(); if (u) { if (u.atkT && sim().time - atk.at < .25) u.atkEnd = sim().time + .6; else u.atkT = null; } atk = null; } if (cast?.id === e.pointerId) endCast(ok); };
   addEventListener('pointerup', up(true)); addEventListener('pointercancel', up(false));
   T.reset = () => { if (stick) endStick(); if (atk) atk.el.classList.remove('down'); atk = null; endCast(false); if (me()) { me().stick = null; me().atkT = null; } T.aim = T.target = null; T.skill = -1; };
   T.update = () => {
     const u = me(); T.aim = null; T.skill = -1; T.target = null; if (!u || !S.touch) return;
     if (cast) { if (!u.alive) endCast(false); else { T.aim = point(); T.skill = cast.i; } }
-    if (atk && u.alive) { const keep = u.atkT && sim().canHit(u, u.atkT) && u.atkT.vis[0] && sim().inRange(u, u.atkT, 1) && !(atk.mode === 'any' && u.atkT.type !== 'hero' && find('any', 0)?.type === 'hero'); if (!keep) u.atkT = find(atk.mode, u.stick ? 0 : 6); T.target = u.atkT; if (!u.stick && u.atkT && !(u.order?.type === 'attack' && u.order.target === u.atkT)) sim().command(u, { type: 'attack', target: u.atkT }); }
+    if (atk && u.alive) { const keep = u.atkT && sim().canHit(u, u.atkT) && u.atkT.vis[0] && sim().inRange(u, u.atkT, 1) && !(atk.mode === 'any' && u.atkT.type !== 'hero' && find('any', 0)?.type === 'hero'); if (!keep) u.atkT = find(atk.mode, u.stick ? 0 : 6); T.target = u.atkT; if (!u.atkT) { u.swingAt = sim().time; if (u.order) sim().command(u, null); } if (!u.stick && u.atkT && !(u.order?.type === 'attack' && u.order.target === u.atkT)) sim().command(u, { type: 'attack', target: u.atkT }); }
     else if (u.order?.type === 'attack') T.target = u.order.target;
   };
   return T;

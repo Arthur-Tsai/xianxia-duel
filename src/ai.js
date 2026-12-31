@@ -100,18 +100,18 @@ function poke(s, u, t, skill) { const k = u.def.skills[0], d = dist(u, t); if ((
 function farmCast(s, u, t) { if (u.mp < u.maxMp * .4) return; const d = dist(u, t); u.def.skills.slice(0, 2).forEach((k, i) => { if (!s.skillReady(u, i)) return; if (['poke', 'unit', 'zone'].includes(k.ai) && d < k.range || k.ai === 'near' && d < k.range || k.ai === 'steroid' && d < k.range || k.ai === 'gap' && t.type === 'monster' && d < k.range) s.cast(u, i, t.x, t.z); }); }
 function defend(s, u, t, d, home) {
   u.def.skills.forEach((k, i) => { if (i === 2 || !s.skillReady(u, i)) return;
-    if (k.ai === 'gap' || k.ai === 'kite') { if (d < 8 && u.ai.retreat) s.cast(u, i, u.x + (home.x - u.x), u.z + (home.z - u.z)); }
+    if (k.ai === 'gap' || k.ai === 'kite' || k.ai === 'move') { if (d < 8 && u.ai.retreat) s.cast(u, i, u.x + (home.x - u.x), u.z + (home.z - u.z)); }
     else if (k.ai === 'peel' && d < 5 || k.ai === 'shield' && d < 7 || k.ai === 'near' && d < k.range || k.ai === 'heal') s.cast(u, i, u.x, u.z);
     else if (k.ai === 'poke' && k.bind || k.ai === 'zone') { if (d < k.range) s.cast(u, i, t.x, t.z); } });
 }
 function fight(s, u, t, foes, mates, skill, go, hitT) {
   const d = dist(u, t), hp = u.hp / u.maxHp; if (hp < .4 && s.time - u.lastHurt < 1) s.mend(u);
-  for (const i of [2, 1, 0]) {
+  for (const i of [2, 1, 0, 3]) {
     if (!s.skillReady(u, i) || (skill === 0 && s.rnd() < .65)) continue; const k = u.def.skills[i], n = foes.filter(f => dist(f, u) < (k.r || 5)).length, big = t.hp > u.st.atk * 1.5; let ok = false, a = [t.x, t.z];
     if (k.ai === 'poke') { ok = d < k.range - .5; a = lead(s, u, t, k, skill); } else if (k.ai === 'zone') { ok = d < k.range + 1; a = lead(s, u, t, k, skill); }
     else if (k.ai === 'burst') { ok = d < Math.min(k.range, 15) - 1 && big && t.hp / t.maxHp < .75; a = lead(s, u, t, k, skill); } else if (k.ai === 'snipe') { ok = d < 24 && big && t.hp / t.maxHp < .7; a = lead(s, u, t, k, skill); }
     else if (k.ai === 'gap') ok = d < k.range + 1 && (d > 2.2 || i === 0); else if (k.ai === 'unit') ok = d < k.range; else if (k.ai === 'near') ok = d < k.range; else if (k.ai === 'shield') ok = d < 6 && (hp < .8 || d < 4);
-    else if (k.ai === 'steroid') ok = d < u.st.range + 1; else if (k.ai === 'kite') { if (d < 6) { ok = true; a = [u.x * 2 - t.x, u.z * 2 - t.z]; } else ok = d > u.st.range && d < u.st.range + 5; } else if (k.ai === 'peel') ok = d < k.r;
+    else if (k.ai === 'steroid') ok = d < u.st.range + 1; else if (k.ai === 'kite') { if (d < 6) { ok = true; a = [u.x * 2 - t.x, u.z * 2 - t.z]; } else ok = d > u.st.range && d < u.st.range + 5; } else if (k.ai === 'move') { if (u.st.range > 5) { ok = d < 4.5; a = [u.x * 2 - t.x, u.z * 2 - t.z]; } else ok = d > 4 && d < k.range + 2 && (big || t.hp / t.maxHp < .4); } else if (k.ai === 'peel') ok = d < k.r;
     else if (k.ai === 'multi') ok = n >= 2 || (n >= 1 && (k.solo || mates.length || t.hp / t.maxHp < .5)) && big; else if (k.ai === 'ally') { ok = mates.concat(u).some(m => m.hp / m.maxHp < .55 && dist(m, u) < 10); a = [u.x, u.z]; } else if (k.ai === 'heal') ok = hp < .7 || mates.some(m => m.hp / m.maxHp < .7);
     if (ok && s.cast(u, i, ...a)) break;
   }

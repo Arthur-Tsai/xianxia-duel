@@ -26,7 +26,7 @@ export function createTouch(api) {
   // 技能：拖曳瞄準，輕點自動瞄準，拖到「取消」放開則不施放
   const auto = i => {
     const s = sim(), u = me(), k = u.def.skills[i], face = r => ({ x: u.x + Math.cos(u.ang) * r, z: u.z + Math.sin(u.ang) * r }); if (k.aim === 'self') return u;
-    if (k.ai === 'kite') return u.stick ? { x: u.x + u.stick.x * k.range, z: u.z + u.stick.z * k.range } : face(k.range);
+    if (k.ai === 'kite' || k.ai === 'move') return u.stick ? { x: u.x + u.stick.x * k.range, z: u.z + u.stick.z * k.range } : face(k.range);
     const R = Math.min(k.range, 24), ts = s.units.filter(t => t.team !== 0 && t.vis[0] && s.canHit(u, t) && t.type !== 'tower' && t.type !== 'core' && dist(t, u) < R + 1), hs = ts.filter(t => t.type === 'hero').sort((a, b) => a.hp / a.maxHp * 12 + dist(a, u) - b.hp / b.maxHp * 12 - dist(b, u)), t = hs[0] || ts.sort((a, b) => dist(a, u) - dist(b, u))[0]; if (!t) return face(R * .7);
     const f = (k.speed ? dist(t, u) / k.speed : k.aim === 'point' ? .4 : .1) / DT; return { x: t.x + (t.x - t.px) * f, z: t.z + (t.z - t.pz) * f };
   };

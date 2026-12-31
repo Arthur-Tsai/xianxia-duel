@@ -6,7 +6,7 @@ export function soak(max = 1500) {
   const act = () => { const gl = $('#gl'), W = innerWidth, H = innerHeight, me = g.me; if (!me) return;
     if (!st) { st = { id: ++id, x: W * .2, y: H * .6 }; ev(gl, 'pointerdown', st.id, st.x, st.y); } const foe = g.sim.heroes.find(h => h.team !== me.team && h.alive) || { x: 80, z: 0 }, a = Math.atan2(foe.z - me.z, foe.x - me.x) + rnd(-.9, .9); ev(window, 'pointermove', st.id, st.x + Math.cos(a) * 50, st.y + Math.sin(a) * 50);
     if (Math.random() < .15) { ev(window, 'pointerup', st.id, st.x, st.y); st = null; }
-    if (!at) { const b = document.querySelectorAll('[data-atk]')[Math.random() * 3 | 0], [x, y] = box(b); at = ++id; ev(b, 'pointerdown', at, x, y); } else if (Math.random() < .4) { ev(window, 'pointerup', at, 0, 0); at = null; }
+    if (!at) { const b = document.querySelectorAll('[data-atk]')[Math.random() * 4 | 0], [x, y] = box(b); at = ++id; ev(b, 'pointerdown', at, x, y); } else if (Math.random() < .4) { ev(window, 'pointerup', at, 0, 0); at = null; }
     const bs = document.querySelectorAll('#skills button'); if (bs.length && Math.random() < .5) { const b = bs[Math.random() * (Math.random() < .1 ? 6 : 3) | 0], [x, y] = box(b), k = ++id; ev(b, 'pointerdown', k, x, y); if (Math.random() < .5) ev(window, 'pointermove', k, x + rnd(-60, 60), y + rnd(-60, 60)); ev(window, Math.random() < .1 ? 'pointercancel' : 'pointerup', k, x, y); }
     if (Math.random() < .02) $('#gold').click(); if (Math.random() < .1) { const q = document.querySelectorAll('[data-buy]:not([disabled])'); q[Math.random() * q.length | 0]?.click(); } if (Math.random() < .02) $('#bd').click(); };
   addEventListener('error', e => R.errs.push('window: ' + e.message));

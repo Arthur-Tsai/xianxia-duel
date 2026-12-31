@@ -4,6 +4,9 @@ const ang = (u, x, z) => Math.atan2(z - u.z, x - u.x);
 const phys = (b, g, r) => u => lv(u, b, g) + r * u.st.atk;
 const magi = (b, g, r) => u => lv(u, b, g) + r * u.st.ap;
 
+// 位移時留下的殘光
+const trail = (s, u, a, len, c) => s.fx('dash', { x: u.x, z: u.z, a, len, c });
+
 export const HEROES = {
   yan: {
     n: '陸斷川', title: '孤峰劍修', role: 'fighter', roleN: '劍修', c: 0x3d6796, c2: 0x9fd4ff, diff: 1,
@@ -16,6 +19,8 @@ export const HEROES = {
         fn(s, u) { s.shield(u, u, this.dmg(u), 3.5); s.fx('ring', { x: u.x, z: u.z, r: 5, c: 0x8fd0ff }); s.around(u, u.x, u.z, 5, t => s.slow(t, .3, 2)); } },
       { n: '一線天光', d: '凝勢後斬出貫穿長空的劍光，造成 {d} 物理傷害並暈眩 1 秒。', cd: 50, mp: 100, range: 18, aim: 'dir', ai: 'burst', w: 3, dmg: phys(180, 32, 1.2),
         fn(s, u, x, z) { const d = this.dmg(u); s.lock(u, .45); s.line(u, ang(u, x, z), 18, 3, .5, 0x7fc8ff, t => { s.damage(u, t, d, 'p', { skill: 1 }); s.stun(t, 1); }); } },
+      { n: '御劍行', d: '乘劍疾行，可越過山壁，並提升 25% 攻速 3 秒。', cd: 11, mp: 30, range: 7, aim: 'dir', ai: 'move',
+        fn(s, u, x, z) { const a = ang(u, x, z); trail(s, u, a, 7, 0x7fc8ff); s.buff(u, { id: 'ride', dur: 3, mods: { as: .25 } }); s.dash(u, u.x + Math.cos(a) * 7, u.z + Math.sin(a) * 7, 26); } },
     ],
   },
   zhu: {
@@ -29,6 +34,8 @@ export const HEROES = {
         fn(s, u, x, z) { const d = this.dmg(u); s.zone(u, { x, z, r: 4, delay: .35, dur: 3, every: .5, c: 0xffb04a, kind: 'candles', hit: t => { s.damage(u, t, d, 'm', { skill: 1 }); s.slow(t, .3, .8); } }); } },
       { n: '九曜墜火', d: '九團天火依序墜落，每團造成 {d} 法術傷害。', cd: 55, mp: 120, range: 15, aim: 'point', ai: 'burst', r: 7, dmg: magi(75, 14, .34),
         fn(s, u, x, z) { const d = this.dmg(u); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 1.4 + i * .45 : 0; s.zone(u, { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, r: 3, delay: .4 + i * .15, dur: 0, c: 0xff7a2e, kind: 'meteor', hit: t => s.damage(u, t, d, 'm', { skill: 1 }) }); } } },
+      { n: '焰蝶步', d: '化作焰蝶掠開，原地留下烈焰 1.5 秒，每半秒造成 {d} 法術傷害並減速。', cd: 13, mp: 45, range: 6.5, aim: 'dir', ai: 'move', dmg: magi(18, 4, .12),
+        fn(s, u, x, z) { const a = ang(u, x, z), d = this.dmg(u); trail(s, u, a, 6.5, 0xff8a3c); s.zone(u, { x: u.x, z: u.z, r: 2.8, delay: .1, dur: 1.5, every: .5, c: 0xff8a3c, kind: 'fire', hit: t => { s.damage(u, t, d, 'm', { skill: 1 }); s.slow(t, .25, .7); } }); s.dash(u, u.x + Math.cos(a) * 6.5, u.z + Math.sin(a) * 6.5, 23); } },
     ],
   },
   pan: {
@@ -42,6 +49,8 @@ export const HEROES = {
         fn(s, u, x, z) { const a = ang(u, x, z), d = this.dmg(u), hit = new Set(); s.dash(u, u.x + Math.cos(a) * 11, u.z + Math.sin(a) * 11, 20, null, () => { let stop = false; s.around(u, u.x, u.z, 2, t => { if (hit.has(t.id)) return; hit.add(t.id); s.damage(u, t, d, 'm', { skill: 1 }); s.stun(t, 1.1); if (t.type === 'hero') stop = true; }); return stop; }); } },
       { n: '群山歸寂', d: '將周圍敵人拉向自己並暈眩 1.3 秒，造成 {d} 法術傷害；自身減傷 30%。', cd: 60, mp: 100, range: 6, aim: 'self', ai: 'multi', r: 8, dmg: u => lv(u, 140, 26) + .05 * u.maxHp,
         fn(s, u) { const d = this.dmg(u); s.lock(u, .4); s.buff(u, { id: 'pan', dur: 4, mods: { reduce: .3 } }); s.zone(u, { x: u.x, z: u.z, r: 8, delay: .4, dur: 0, c: 0xffa84f, hit: t => { if (t.type !== 'tower' && t.type !== 'core') { const a = ang(u, t.x, t.z); if (!t.big) s.dash(t, u.x + Math.cos(a) * 2, u.z + Math.sin(a) * 2, 26); } s.damage(u, t, d, 'm', { skill: 1 }); s.stun(t, 1.3); } }); } },
+      { n: '踏嶽', d: '縱身躍出，落地時獲得可吸收 {d} 傷害的護盾，並減速周圍敵人。', cd: 14, mp: 40, range: 6, aim: 'dir', ai: 'move', dmg: u => lv(u, 60, 14) + .04 * u.maxHp,
+        fn(s, u, x, z) { const a = ang(u, x, z), v = this.dmg(u); s.dash(u, u.x + Math.cos(a) * 6, u.z + Math.sin(a) * 6, 19, () => { s.shield(u, u, v, 3); s.fx('burst', { x: u.x, z: u.z, r: 3.6, c: 0xffb765 }); s.around(u, u.x, u.z, 3.6, t => s.slow(t, .3, 1.2)); }); } },
     ],
   },
   ling: {
@@ -55,6 +64,8 @@ export const HEROES = {
         fn(s, u, x, z) { const a = ang(u, x, z); s.dash(u, u.x + Math.cos(a) * 5.5, u.z + Math.sin(a) * 5.5, 22); s.buff(u, { id: 'wind', dur: 3, mods: { msPct: .3, as: .3 } }); } },
       { n: '百羽回天', d: '放出貫穿戰場的靈羽，去程與回程各造成 {d} 物理傷害。', cd: 50, mp: 100, range: 22, aim: 'dir', ai: 'burst', speed: 24, dmg: phys(120, 24, .75),
         fn(s, u, x, z) { const d = this.dmg(u), a = ang(u, x, z), h = t => { s.damage(u, t, d, 'p', { skill: 1 }); s.slow(t, .25, 1); }; s.lock(u, .25); s.shoot(u, a, { kind: 'flock', c: 0xd6f5ea, speed: 24, range: 22, r: 1.8, pierce: 1, hit: h, end: p => s.shoot(u, a + Math.PI, { kind: 'flock', c: 0xd6f5ea, speed: 24, range: 22, r: 1.8, pierce: 1, hit: h, x: p.x, z: p.z }) }); } },
+      { n: '迴風躍', d: '借風躍開，可越過山壁，接下來 3 秒攻擊提升 15。', cd: 12, mp: 35, range: 6.5, aim: 'dir', ai: 'move',
+        fn(s, u, x, z) { const a = ang(u, x, z); trail(s, u, a, 6.5, 0xbfe0ff); s.buff(u, { id: 'leap', dur: 3, mods: { atk: 15 } }); s.dash(u, u.x + Math.cos(a) * 6.5, u.z + Math.sin(a) * 6.5, 25); } },
     ],
   },
   zhi: {
@@ -68,6 +79,8 @@ export const HEROES = {
         fn(s, u, x, z) { const d = this.dmg(u); s.fx('burst', { x: u.x, z: u.z, r: 1.6, c: 0xff5a7e }); s.blink(u, x, z); s.fx('slash', { x: u.x, z: u.z, a: u.ang, r: 3.2, c: 0xff3f68, full: 1 }); s.around(u, u.x, u.z, 3.2, t => s.damage(u, t, d, 'p', { skill: 1 })); } },
       { n: '千影絕殺', d: '散作萬千殘影 1.2 秒無法被選取，對周圍敵人造成 4 次 {d} 物理傷害。', cd: 50, mp: 90, range: 4, aim: 'self', ai: 'multi', r: 5.5, solo: 1, dmg: phys(55, 11, .42),
         fn(s, u) { const d = this.dmg(u); s.buff(u, { id: 'paper', dur: 1.2, untarget: 1, mods: { msPct: .4 } }); s.zone(u, { x: u.x, z: u.z, r: 5.5, delay: .1, dur: 1.15, every: .3, follow: u, c: 0xe0406c, kind: 'papers', hit: t => s.damage(u, t, d, 'p', { skill: 1 }) }); } },
+      { n: '掠影', d: '化影穿身而過，對沿途敵人造成 {d} 物理傷害。', cd: 9, mp: 30, range: 7, aim: 'dir', ai: 'move', dmg: phys(35, 9, .4),
+        fn(s, u, x, z) { const a = ang(u, x, z), d = this.dmg(u), hit = new Set(); trail(s, u, a, 7, 0xff5a7e); s.dash(u, u.x + Math.cos(a) * 7, u.z + Math.sin(a) * 7, 28, null, () => { s.around(u, u.x, u.z, 1.6, t => { if (hit.has(t.id)) return; hit.add(t.id); s.damage(u, t, d, 'p', { skill: 1 }); }); return false; }); } },
     ],
   },
   heng: {
@@ -81,6 +94,8 @@ export const HEROES = {
         fn(s, u) { const h = this.dmg(u), a = s.heroes.filter(o => o.alive && o.team === u.team && o !== u && Math.hypot(o.x - u.x, o.z - u.z) < 11).sort((p, q) => p.hp / p.maxHp - q.hp / q.maxHp)[0]; s.heal(u, u, h * .7); if (a) { s.heal(u, a, h); s.fx('bolt', { x: u.x, z: u.z, x2: a.x, z2: a.z, c: 0xa8e08a }); } } },
       { n: '長生靈陣', d: '布下靈陣 5 秒，同門每秒回復 {d} 氣血並提升雙抗。', cd: 60, mp: 120, range: 10, aim: 'point', ai: 'ally', r: 7, dmg: magi(65, 12, .25),
         fn(s, u, x, z) { const h = this.dmg(u); s.zone(u, { x, z, r: 7, delay: .2, dur: 5, every: .5, ally: 1, c: 0x8fd06a, kind: 'herbs', hit: t => { if (t.type === 'hero') { s.heal(u, t, h / 2); s.buff(t, { id: 'herb', dur: .8, mods: { armor: 35, mr: 35 } }); } } }); } },
+      { n: '乘葉渡', d: '乘靈葉飄離，回復自身 {d} 氣血，並提升 20% 移速 2 秒。', cd: 13, mp: 45, range: 6.5, aim: 'dir', ai: 'move', dmg: magi(35, 8, .2),
+        fn(s, u, x, z) { const a = ang(u, x, z); trail(s, u, a, 6.5, 0xa8e08a); s.heal(u, u, this.dmg(u)); s.buff(u, { id: 'leaf', dur: 2, mods: { msPct: .2 } }); s.dash(u, u.x + Math.cos(a) * 6.5, u.z + Math.sin(a) * 6.5, 21); } },
     ],
   },
   lei: {
@@ -94,6 +109,8 @@ export const HEROES = {
         fn(s, u, x, z) { const d = this.dmg(u); s.zone(u, { x, z, r: 3.2, delay: .65, dur: 0, c: 0xf2d45c, kind: 'thunder', hit: t => { s.damage(u, t, d, 'm', { skill: 1 }); s.stun(t, 1); } }); } },
       { n: '雷雲法身', d: '召雷雲護身 5 秒，每半秒造成 {d} 法術傷害並加速自身。', cd: 55, mp: 120, range: 6, aim: 'self', ai: 'multi', r: 6.5, solo: 1, dmg: magi(38, 7, .2),
         fn(s, u) { const d = this.dmg(u); s.buff(u, { id: 'storm', dur: 5, mods: { msPct: .2, armor: 25, mr: 25 } }); s.zone(u, { x: u.x, z: u.z, r: 6.5, delay: .2, dur: 5, every: .5, follow: u, c: 0x8d7be0, kind: 'storm', hit: t => s.damage(u, t, d, 'm', { skill: 1 }) }); } },
+      { n: '電遁', d: '化作電光瞬移，並在離開處落下雷光，造成 {d} 法術傷害。', cd: 14, mp: 50, range: 6.5, aim: 'dir', ai: 'move', dmg: magi(45, 10, .3),
+        fn(s, u, x, z) { const a = ang(u, x, z), d = this.dmg(u), ox = u.x, oz = u.z; s.fx('thunder', { x: ox, z: oz, c: 0xbfb2ff }); s.around(u, ox, oz, 3, t => s.damage(u, t, d, 'm', { skill: 1 })); s.blink(u, ox + Math.cos(a) * 6.5, oz + Math.sin(a) * 6.5); s.fx('bolt', { x: ox, z: oz, x2: u.x, z2: u.z, c: 0xbfb2ff }); } },
     ],
   },
   shuang: {
@@ -107,6 +124,8 @@ export const HEROES = {
         fn(s, u) { const d = this.dmg(u); s.fx('burst', { x: u.x, z: u.z, r: 5, c: 0xbfe6fa }); s.around(u, u.x, u.z, 5, t => { s.damage(u, t, d, 'm', { skill: 1 }); s.slow(t, .4, 2); if (!t.big && t.type !== 'tower' && t.type !== 'core') { const a = ang(u, t.x, t.z); s.dash(t, u.x + Math.cos(a) * 7, u.z + Math.sin(a) * 7, 20); } }); } },
       { n: '萬里霜音', d: '送出穿越戰場的寒波，命中第一名修士造成 {d} 物理傷害並暈眩 1.5 秒。', cd: 60, mp: 100, range: 45, aim: 'dir', ai: 'snipe', speed: 27, dmg: phys(200, 40, 1.2),
         fn(s, u, x, z) { const d = this.dmg(u); s.lock(u, .35); s.shoot(u, ang(u, x, z), { kind: 'frostwave', c: 0xa6dcf5, speed: 27, range: 45, r: 1.6, heroOnly: 1, hit: t => { s.damage(u, t, d, 'p', { skill: 1 }); s.stun(t, 1.5); s.fx('burst', { x: t.x, z: t.z, r: 3.5, c: 0xbfe6fa }); } }); } },
+      { n: '踏雪無痕', d: '踏雪滑行，原地凝出寒霜，造成 {d} 法術傷害並減速 35%。', cd: 13, mp: 40, range: 6.5, aim: 'dir', ai: 'move', dmg: phys(30, 8, .25),
+        fn(s, u, x, z) { const a = ang(u, x, z), d = this.dmg(u); trail(s, u, a, 6.5, 0xbfe6fa); s.fx('burst', { x: u.x, z: u.z, r: 3.2, c: 0xbfe6fa }); s.around(u, u.x, u.z, 3.2, t => { s.damage(u, t, d, 'm', { skill: 1 }); s.slow(t, .35, 1.5); }); s.dash(u, u.x + Math.cos(a) * 6.5, u.z + Math.sin(a) * 6.5, 24); } },
     ],
   },
 };

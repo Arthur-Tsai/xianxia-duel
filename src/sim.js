@@ -8,7 +8,7 @@ export const MAX_LEVEL = 15;
 export const REALMS = ['聚息', '凝脈', '化海', '照神', '通霄'];
 export const realm = l => REALMS[Math.ceil(l / 3) - 1] + ['初期', '中期', '圓滿'][(l - 1) % 3];
 export const xpNeed = l => 80 + 30 * l;
-const SKILL_LV = [1, 2, 4];
+export const SKILL_LV = [1, 2, 4, 1]; // 一式、二式、絕學、身法
 const MINION = {
   melee: { hp: 460, atk: 15, as: .8, range: 2, r: .6, gold: 38, xp: 40 },
   ranged: { hp: 290, atk: 24, as: .7, range: 8, r: .55, gold: 30, xp: 34 },
@@ -54,7 +54,7 @@ export class Sim {
   }
   addHero(hid, team, role, isPlayer) {
     const d = HEROES[hid], n = this.heroes.filter(h => h.team === team).length, sp = SPAWN[team], base = d.base;
-    const u = this.add({ type: 'hero', hid, def: d, team, role, isPlayer, x: sp.x, z: sp.z + (n - 2) * 2.2, r: .8, hp: base.hp, base, level: 1, xp: 0, gold: 500, items: [], k: 0, d: 0, a: 0, cs: 0, dealt: 0, cds: [0, 0, 0], sumCd: [0, 0], mp: base.mp, maxMp: base.mp, stack: 0, stackT: null, streak: 0, recall: 0, autoBuy: true, ai: { t: this.rnd() * .5, lane: role === 'jungle' ? 1 : role } });
+    const u = this.add({ type: 'hero', hid, def: d, team, role, isPlayer, x: sp.x, z: sp.z + (n - 2) * 2.2, r: .8, hp: base.hp, base, level: 1, xp: 0, gold: 500, items: [], k: 0, d: 0, a: 0, cs: 0, dealt: 0, cds: [0, 0, 0, 0], sumCd: [0, 0], mp: base.mp, maxMp: base.mp, stack: 0, stackT: null, streak: 0, recall: 0, autoBuy: true, ai: { t: this.rnd() * .5, lane: role === 'jungle' ? 1 : role } });
     this.heroes.push(u); this.recalc(u); u.hp = u.maxHp; u.mp = u.maxMp;
   }
   emit(t, o) { if (this.events.length < 3000) this.events.push({ t, ...o }); }
@@ -242,7 +242,7 @@ export class Sim {
     const n = [0, 0]; for (const h of this.heroes) if (h.alive && dist(h, b) < b.r) n[h.team]++;
     if (n[0] && n[1]) return; const t = n[0] ? 0 : n[1] ? 1 : -1;
     if (t < 0) { b.prog = Math.max(0, b.prog - dt); return; } if (b.team !== t) { b.team = t; b.prog = 0; } b.prog += dt / 5 * (1 + .2 * (n[t] - 1));
-    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x59c7ae }); this.emit('announce', { text: `${TEAM_N[t]}敲響問心鐘！敵蹤盡現，符兵強化`, team: t, big: 1 }); }
+    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x5fa8ff }); this.emit('announce', { text: `${TEAM_N[t]}敲響問心鐘！敵蹤盡現，符兵強化`, team: t, big: 1 }); }
   }
   updateVision() {
     const vs = [[], []]; for (const u of this.units) if (u.alive && u.team < 2) vs[u.team].push([u, bushAt(u.x, u.z)]);
@@ -266,7 +266,7 @@ export class Sim {
   updateHero(u, dt) {
     if (this.time > 10) { u.gold += 2.6 * dt; this.gainXp(u, 1.4 * dt); } const sp = SPAWN[u.team], home = dist(u, sp) < 9; const f = home ? .14 * dt : 0;
     u.hp = Math.min(u.maxHp, u.hp + u.st.regen * dt + f * u.maxHp); u.mp = Math.min(u.maxMp, u.mp + u.st.mreg * dt + f * u.maxMp);
-    for (let i = 0; i < 3; i++) if (u.cds[i] > 0) u.cds[i] -= dt; for (let i = 0; i < 2; i++) if (u.sumCd[i] > 0) u.sumCd[i] -= dt;
+    for (let i = 0; i < 4; i++) if (u.cds[i] > 0) u.cds[i] -= dt; for (let i = 0; i < 2; i++) if (u.sumCd[i] > 0) u.sumCd[i] -= dt;
     if (this.frame % 30 === u.id % 30) {
       if (this.teamBuff[u.team] && Math.abs(this.teamBuff[u.team] - this.time) < 2) this.recalc(u);
       if (u.hid === 'heng') for (const h of this.heroes) if (h.alive && h.team === u.team && dist(h, u) < 11) h.hp = Math.min(h.maxHp, h.hp + 3 + u.level * .7);
@@ -274,7 +274,7 @@ export class Sim {
       if (u.autoBuy) { const n = this.nextItem(u); if (n) { if (u.items.length >= 6 && !(ITEMS[n].from || []).some(f => u.items.includes(f))) { const k = u.items.findIndex(i => ITEMS[i].g < 400); if (k >= 0 && u.gold >= ITEMS[n].g) this.sell(u, k); } this.buy(u, n); } }
       for (const h of this.heroes) if (h.team !== u.team && h.alive && dist(h, sp) < 9) this.damage({ team: u.team, st: {}, type: 'core' }, h, h.maxHp * .08, 't');
     }
-    if (u.recall > 0) { u.recall -= dt; if (u.recall <= 0) { u.recall = 0; this.fx('burst', { x: u.x, z: u.z, r: 2, c: 0xbfeee0 }); this.blink(u, sp.x, sp.z); } }
+    if (u.recall > 0) { u.recall -= dt; if (u.recall <= 0) { u.recall = 0; this.fx('burst', { x: u.x, z: u.z, r: 2, c: 0xbfdcff }); this.blink(u, sp.x, sp.z); } }
     if (!u.human || u.bot) { u.ai.t -= dt; if (u.ai.t <= 0) { u.ai.t = this.aiSkill(u) ? .22 : .42; aiThink(this, u); } }
   }
   // 敵方依難度反應；隊友固定為普通水準
@@ -330,7 +330,7 @@ export class Sim {
     if (this.immune(u) && u.type === 'core' && u.atkCd > 0) return; const ok = t => t && t.alive && this.canHit(u, t) && dist(u, t) < u.st.range + t.r;
     let t = ok(u.focus) ? u.focus : ok(u.target) ? u.target : null; if (!ok(u.focus)) u.focus = null;
     if (!t) { let bs = 1e9; for (const e of this.units) if (e.team === 1 - u.team && ok(e)) { const s = dist(u, e) + (e.type === 'hero' ? 50 : 0); if (s < bs) { bs = s; t = e; } } }
-    if (t !== u.target) u.heat = 0; u.target = t; if (t && u.atkCd <= 0) { u.atkCd = 1 / u.st.as; const k = t.type === 'hero' ? 1 + (u.heat || 0) * .35 : t.type === 'minion' ? 1.5 : 1; u.heat = Math.min(4, (u.heat || 0) + 1); this.projs.push({ id: this.id++, src: u, team: u.team, x: u.x, z: u.z, px: u.x, pz: u.z, y: 6, target: t, speed: 24, kind: 'orb', c: u.team ? 0xff7a50 : 0x6fe0c5, hit: q => this.damage(u, q, u.st.atk * k, 'p', { basic: 1 }) }); }
+    if (t !== u.target) u.heat = 0; u.target = t; if (t && u.atkCd <= 0) { u.atkCd = 1 / u.st.as; const k = t.type === 'hero' ? 1 + (u.heat || 0) * .35 : t.type === 'minion' ? 1.5 : 1; u.heat = Math.min(4, (u.heat || 0) + 1); this.projs.push({ id: this.id++, src: u, team: u.team, x: u.x, z: u.z, px: u.x, pz: u.z, y: 6, target: t, speed: 24, kind: 'orb', c: u.team ? 0xff7a50 : 0x6fb4ff, hit: q => this.damage(u, q, u.st.atk * k, 'p', { basic: 1 }) }); }
   }
   strike(u, t) {
     const crit = u.st.crit && this.rnd() < u.st.crit; let d = u.st.atk * (crit ? u.st.critDmg : 1);
@@ -344,7 +344,7 @@ export class Sim {
       if (u.hid === 'lei' && ++u.stack >= 4) { u.stack = 0; this.fx('thunder', { x: q.x, z: q.z, c: 0xf7e27a }); this.around(u, q.x, q.z, 3, e => this.damage(u, e, 25 + u.level * 7 + u.st.ap * .3, 'm', { proc: 1 })); }
       if (u.hid === 'ling') { u.stack = u.stackT === q ? Math.min(5, u.stack + 1) : 1; u.stackT = q; this.buff(u, { id: 'gust', dur: 3, mods: { as: .06 * u.stack } }); }
     };
-    if (u.st.range > 5) this.projs.push({ id: this.id++, src: u, team: u.team, x: u.x, z: u.z, px: u.x, pz: u.z, target: t, speed: 26, kind: 'shot', c: u.type === 'hero' ? u.def.c2 : u.team ? 0xff8a66 : 0x86e6cf, hit });
+    if (u.st.range > 5) this.projs.push({ id: this.id++, src: u, team: u.team, x: u.x, z: u.z, px: u.x, pz: u.z, target: t, speed: 26, kind: 'shot', c: u.type === 'hero' ? u.def.c2 : u.team ? 0xff8a66 : 0x8cc4ff, hit });
     else hit(t);
   }
   updateProjs(dt) {

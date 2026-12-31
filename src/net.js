@@ -5,7 +5,7 @@ import { HEROES } from './heroes.js';
 import { ITEMS } from './items.js';
 import { CAMPS, BEAST, PICKUPS, SPAWN, bushAt, dist } from './map.js';
 
-export const VERSION = 1;
+export const VERSION = 2;
 const r2 = v => Math.round(v * 100) / 100, flipT = t => (t === 0 ? 1 : t === 1 ? 0 : t), flipA = a => Math.PI - a;
 const mirrorOf = l => l.map(p => l.findIndex(q => q.x === -p.x + 0 && q.z === p.z)), CAMP_M = mirrorOf([...CAMPS, BEAST]), PICK_M = mirrorOf(PICKUPS);
 const F = { alive: 1, untarget: 2, stun: 4, root: 8, dash: 16, lock: 32, wind: 64, angry: 128 };
@@ -54,7 +54,7 @@ export class HostLink {
     }
     if (m.t !== 'c') return; const x = -num(m.x), z = num(m.z);
     if (m.c === 'order') { if (!m.o) s.command(u, null); else if (m.o === 'attack') { const t = unit(m.id); if (t) s.command(u, { type: 'attack', target: t }); } else if (m.o === 'move' || m.o === 'amove') s.command(u, { type: m.o, x: Math.max(-98, Math.min(98, x)), z: Math.max(-56, Math.min(56, z)) }); }
-    else if (m.c === 'cast') { if ([0, 1, 2].includes(m.i)) s.cast(u, m.i, x, z); } else if (m.c === 'flash') s.flash(u, x, z); else if (m.c === 'mend') s.mend(u); else if (m.c === 'recall') s.startRecall(u);
+    else if (m.c === 'cast') { if ([0, 1, 2, 3].includes(m.i)) s.cast(u, m.i, x, z); } else if (m.c === 'flash') s.flash(u, x, z); else if (m.c === 'mend') s.mend(u); else if (m.c === 'recall') s.startRecall(u);
     else if (m.c === 'buy') { if (Object.hasOwn(ITEMS, m.id)) s.buy(u, m.id); } else if (m.c === 'sell') { if (u.items[m.i]) s.sell(u, m.i); }
   }
 }
@@ -99,7 +99,7 @@ export class GuestSim extends Sim {
     for (const u of this.units) { u.px = u.x; u.pz = u.z; if (u === me || !u.alive || !u.vis[0]) continue; const p = this.at(u); if (p) { u.x = p[1]; u.z = p[2]; u.ang = p[3]; } }
     if (me.atkT && this.time > me.atkEnd) { me.atkT = null; me.atkEnd = undefined; } if (me.atkT && !me.atkT.alive) me.atkT = null;
     this.seq++; this.send({ t: 'i', q: this.seq, s: me.stick ? [r2(me.stick.x), r2(me.stick.z)] : 0, a: me.atkT?.id || 0, e: me.atkEnd == null ? undefined : r2(me.atkEnd - this.time), w: +(this.time - me.swingAt < .3), b: +me.autoBuy }); me.swingAt = undefined;
-    this.moveMe(me); for (let i = 0; i < 3; i++) if (me.cds[i] > 0) me.cds[i] -= DT; for (let i = 0; i < 2; i++) if (me.sumCd[i] > 0) me.sumCd[i] -= DT;
+    this.moveMe(me); for (let i = 0; i < 4; i++) if (me.cds[i] > 0) me.cds[i] -= DT; for (let i = 0; i < 2; i++) if (me.sumCd[i] > 0) me.sumCd[i] -= DT;
     if (this.frame % 5 === 0) for (const h of this.heroes) h.bush = bushAt(h.x, h.z);
     for (const p of this.projs) { p.px = p.x; p.pz = p.z; p.x += Math.cos(p.a) * p.speed * DT; p.z += Math.sin(p.a) * p.speed * DT; } for (const z of this.zones) z.t += DT;
   }

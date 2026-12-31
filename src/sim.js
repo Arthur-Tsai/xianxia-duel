@@ -5,6 +5,8 @@ import { aiThink, teamPlan } from './ai.js';
 
 export const DT = 1 / 30;
 export const MAX_LEVEL = 15;
+export const REALMS = ['聚息', '凝脈', '化海', '照神', '通霄'];
+export const realm = l => REALMS[Math.ceil(l / 3) - 1] + ['初期', '中期', '圓滿'][(l - 1) % 3];
 export const xpNeed = l => 100 + 45 * l;
 const SKILL_LV = [1, 2, 4];
 const MINION = {
@@ -13,11 +15,11 @@ const MINION = {
   elite: { hp: 1300, atk: 48, as: .7, range: 2.4, r: .95, gold: 70, xp: 60 },
 };
 const MONSTER = {
-  fox: { n: '霧尾狸', hp: 900, atk: 34, r: .9, gold: 75, xp: 110, cd: 65 },
-  boar: { n: '苔牙彘', hp: 1150, atk: 42, r: 1.1, gold: 85, xp: 125, cd: 65 },
-  deer: { n: '朱燐鹿', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'red' },
-  toad: { n: '碧鱗蟾', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'blue' },
-  beast: { n: '墨蛟', hp: 7500, atk: 150, r: 2.6, gold: 150, xp: 250, cd: 180 },
+  fox: { n: '霧尾靈狐', hp: 900, atk: 34, r: .9, gold: 75, xp: 110, cd: 65 },
+  boar: { n: '炎脊山彘', hp: 1150, atk: 42, r: 1.1, gold: 85, xp: 125, cd: 65 },
+  deer: { n: '赤角靈鹿', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'red' },
+  toad: { n: '碧晶寒蟾', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'blue' },
+  beast: { n: '玄淵蛟', hp: 7500, atk: 150, r: 2.6, gold: 150, xp: 250, cd: 180 },
 };
 
 export class Sim {
@@ -131,12 +133,12 @@ export class Sim {
       if (src.type === 'hero') {
         if (t.kind === 'beast') {
           this.teamBuff[src.team] = this.time + 90; for (const h of this.heroes) if (h.team === src.team) { this.gold(h, c.gold, h.x, h.z); this.gainXp(h, c.xp); this.recalc(h); }
-          this.emit('announce', { text: '降伏墨蛟！全隊傷害提升，兵線獲得強化', team: src.team, big: 1 });
+          this.emit('announce', { text: '玄淵蛟伏誅！全隊威能大漲，符兵獲得強化', team: src.team, big: 1 });
         } else { src.cs++; this.gold(src, c.gold, t.x, t.z); for (const h of near(src.team)) this.gainXp(h, h === src ? c.xp : c.xp * .3); if (c.buff === 'red') this.buff(src, { id: 'red', dur: 75, mods: { atk: 12, ap: 18 }, burnHit: 1 }); if (c.buff === 'blue') this.buff(src, { id: 'blue', dur: 75, mods: { mregPct: 1.5, cdr: .1 } }); }
       }
     } else if (t.type === 'tower') {
       const e = 1 - t.team; for (const h of this.heroes) if (h.team === e) { this.gold(h, 120 + (dist(h, t) < 18 ? 80 : 0), h.x, h.z); this.gainXp(h, 60); }
-      this.rebuildNav(); this.emit('announce', { text: t.team === 0 ? '我方鎮靈塔倒下' : '摧毀敵方鎮靈塔！', team: e }); this.plans[0].t = this.plans[1].t = 0;
+      this.rebuildNav(); this.emit('announce', { text: t.team === 0 ? '我方劍碑崩毀' : '擊碎敵方劍碑！', team: e }); this.plans[0].t = this.plans[1].t = 0;
     } else if (t.type === 'core') { this.winner = 1 - t.team; this.emit('end', { winner: this.winner, u: t }); }
     else if (t.type === 'hero') {
       let killer = src.type === 'hero' ? src : null; const recent = [...t.hurtBy].filter(([, tm]) => this.time - tm < 10).sort((a, b) => b[1] - a[1]).map(([id]) => this.heroes.find(h => h.id === id));
@@ -213,15 +215,15 @@ export class Sim {
     for (const c of this.camps) if (!c.unit && this.time >= c.next) {
       const m = MONSTER[c.kind], k = 1 + this.time / 60 * .055;
       c.unit = this.add({ type: 'monster', kind: c.kind, name: m.n, team: 2, camp: c, x: c.x, z: c.z, r: m.r, hp: m.hp * k, big: c.kind === 'beast', base: { atk: m.atk * k, as: .7, range: c.kind === 'beast' ? 5 : 2.4, ms: 6, armor: 20, mr: 20 } });
-      if (c.kind === 'beast') this.emit('announce', { text: '墨蛟在南側深潭現身', team: 2 });
+      if (c.kind === 'beast') this.emit('announce', { text: '玄淵蛟自南側寒潭甦醒', team: 2 });
     }
   }
   updateBell(dt) {
-    const b = this.bell; if (!b.ready) { if (this.time >= b.next) { b.ready = true; b.prog = 0; this.emit('announce', { text: '北側古鐘甦醒，站入鐘陣 5 秒即可敲響', team: 2 }); } return; }
+    const b = this.bell; if (!b.ready) { if (this.time >= b.next) { b.ready = true; b.prog = 0; this.emit('announce', { text: '北側問心鐘甦醒，入陣 5 息即可敲響', team: 2 }); } return; }
     const n = [0, 0]; for (const h of this.heroes) if (h.alive && dist(h, b) < b.r) n[h.team]++;
     if (n[0] && n[1]) return; const t = n[0] ? 0 : n[1] ? 1 : -1;
     if (t < 0) { b.prog = Math.max(0, b.prog - dt); return; } if (b.team !== t) { b.team = t; b.prog = 0; } b.prog += dt / 5 * (1 + .2 * (n[t] - 1));
-    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x59c7ae }); this.emit('announce', { text: `${t ? '赤燼' : '青嵐'}敲響古鐘！敵蹤顯露，兵線強化`, team: t, big: 1 }); }
+    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x59c7ae }); this.emit('announce', { text: `${t ? '赤淵教' : '霜霄宗'}敲響問心鐘！敵蹤盡現，符兵強化`, team: t, big: 1 }); }
   }
   updateVision() {
     const vs = [[], []]; for (const u of this.units) if (u.alive && u.team < 2) vs[u.team].push([u, bushAt(u.x, u.z)]);

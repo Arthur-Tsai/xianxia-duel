@@ -1,6 +1,6 @@
-# 墨嵐界
+# 霄燼錄
 
-原創東方奇幻 5v5 MOBA，單人對電腦。角色、地圖、模型、音效皆為原創，並由程式生成。
+原創修仙題材 5v5 MOBA，單人對電腦。角色、地圖、模型、音效皆為原創，並由程式生成。
 
 - 直接玩：https://arthur-tsai.github.io/molan/ （手機、電腦皆可）
 - 手機：左手搖桿、右手技能鍵；直拿時畫面會自動轉橫
@@ -20,4 +20,5 @@
 | `src/models.js`、`src/view.js` | 3D 模型與畫面 |
 | `src/touch.js`、`src/screen.js` | 手機觸控操作、直向自動轉橫 |
 | `scripts/touch-check.js` | 觸控自檢（開發版載入後執行 `touchCheck()`） |
+| `src/icons.js` | 技能圖示 |
 | `src/main.js`、`src/audio.js` | 操作、介面、音效 |

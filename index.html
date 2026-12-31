@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>墨嵐界</title><meta name="claude:search" content="墨嵐界：原創東方奇幻 5v5 MOBA 遊戲，單人對電腦。選一位英雄，沿三路推倒敵塔並擊碎對方靈樞。3D 低多邊形斜俯視畫面，手機以搖桿和技能鍵操作，電腦用滑鼠鍵盤。An original 5v5 three-lane MOBA battle arena game against bots, playable on phones."><link rel="stylesheet" href="/src/style.css"></head>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>霄燼錄</title><meta name="claude:search" content="霄燼錄：原創修仙題材 5v5 MOBA 遊戲，單人對電腦。選一位修士，沿三路擊碎敵方劍碑與靈脈。雲海浮島月夜 3D 斜俯視畫面，手機以搖桿和技能鍵操作，電腦用滑鼠鍵盤。An original 5v5 three-lane MOBA battle arena game against bots, playable on phones."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap"><link rel="stylesheet" href="/src/style.css"></head>
 <body><div id="app">
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <main id="menu">
-  <header><h1>墨嵐界</h1><p>三路五對五。推倒鎮靈塔，擊碎對方靈樞。</p></header>
+  <header><h1>霄燼錄</h1><p>雲海之上，兩宗爭一脈。擊碎劍碑，斷其靈脈。</p></header>
   <section id="detail"></section>
   <section id="picker"><div id="cards"></div>
-    <div class="row"><div id="diff" role="radiogroup" aria-label="電腦難度"></div><button id="start" class="primary">進入戰場</button></div>
+    <div class="row"><div id="diff" role="radiogroup" aria-label="電腦難度"></div><button id="start" class="primary">踏入此局</button></div>
   </section>
 </main>
 <div id="hud" hidden>
@@ -17,11 +17,11 @@
   <div id="bar">
     <div id="port"><i id="pic"></i><b id="lvl">1</b></div>
     <div id="mid"><div id="skills"></div><div class="meter hp"><i id="hpf"></i><u id="shf"></u><span id="hpt"></span></div><div class="meter mp"><i id="mpf"></i><span id="mpt"></span></div><div class="meter xp"><i id="xpf"></i></div></div>
-    <div id="inv"><div id="slots"></div><button id="gold" title="商店 (P)"></button></div>
+    <div id="inv"><div id="slots"></div><button id="gold" title="萬寶閣 (P)"></button></div>
   </div>
   <div id="stats"></div><button id="help" title="暫停與說明 (Esc)">說明 Esc</button><button id="bd">戰績</button>
   <div id="stick"><i></i></div>
-  <button class="atk" data-atk="any">攻</button><button class="atk sm m" data-atk="minion">兵</button><button class="atk sm t" data-atk="tower">塔</button><div id="cancel">取消</div>
+  <button class="atk" data-atk="any" aria-label="攻擊"><svg viewBox="0 0 24 24"><path d="M20 2L9 13M20 2L19 7L11 15L9 13ZM6 12L12 18M8 16L3 21"/></svg></button><button class="atk sm m" data-atk="minion">兵</button><button class="atk sm t" data-atk="tower">碑</button><div id="cancel">取消</div>
 </div>
 <div id="shop" class="panel" hidden></div><div id="board" class="panel" hidden></div><div id="modal" hidden></div>
 </div>

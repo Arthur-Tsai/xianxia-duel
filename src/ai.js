@@ -97,7 +97,7 @@ function defend(s, u, t, d, home) {
   u.def.skills.forEach((k, i) => { if (i === 2 || !s.skillReady(u, i)) return;
     if (k.ai === 'gap' || k.ai === 'kite') { if (d < 8 && u.ai.retreat) s.cast(u, i, u.x + (home.x - u.x), u.z + (home.z - u.z)); }
     else if (k.ai === 'peel' && d < 5 || k.ai === 'shield' && d < 7 || k.ai === 'near' && d < k.range || k.ai === 'heal') s.cast(u, i, u.x, u.z);
-    else if (k.ai === 'poke' && k.n === '纏枝' || k.ai === 'zone') { if (d < k.range) s.cast(u, i, t.x, t.z); } });
+    else if (k.ai === 'poke' && k.bind || k.ai === 'zone') { if (d < k.range) s.cast(u, i, t.x, t.z); } });
 }
 function fight(s, u, t, foes, mates, skill, go, hitT) {
   const d = dist(u, t), hp = u.hp / u.maxHp; if (hp < .4 && s.time - u.lastHurt < 1) s.mend(u);

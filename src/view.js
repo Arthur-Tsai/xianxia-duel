@@ -85,7 +85,7 @@ export class View {
     // 近處的虛化飛雪與遠處細雪
     this.snow = [[260, .07, .85, 9], [26, .34, .3, 4]].map(([n, size, o, dz]) => { const p = new Float32Array(n * 3); for (let k = 0; k < n; k++) p.set([(RND() - .5) * 13, RND() * 8 - 1, dz === 4 ? 1.5 + RND() * 2.4 : RND() * dz - 7], k * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex, size, color: 0xf4f9ff, transparent: true, opacity: o, depthWrite: false, fog: false })); s.add(m); return m; });
   }
-  showHero(id, c) { if (this.mh) this.menu.remove(this.mh); this.mh = heroModel(id); this.menu.add(this.mh); this.mhT = 0; this.mr.material.color.set(c); }
+  showHero(c) { this.mr.material.color.set(c); }
   frameMenu(dt) {
     this.time += dt; this.mhT += dt; const m = this.mh, c = this.cam, wide = S.w > 640, T = this.time; if (m) { m.rotation.y = -1.12 + Math.sin(T * .35) * .28; const { arm, back, body, orb } = m.userData; body.position.y = .08 + Math.sin(T * 1.5) * .05 + Math.max(0, .6 - this.mhT) * 2; arm.rotation.z = -.95 + Math.sin(T * 1.3) * .05 + (this.mhT < .8 ? Math.sin(this.mhT * 8) * .45 : 0); back.rotation.z = -.22 + Math.sin(T * 1.9) * .1; back.rotation.x = Math.sin(T * 1.3) * .05; if (orb) orb.rotation.y = T * .9; }
     this.mr.rotation.y = T * .15; this.mr.material.opacity = .4 + Math.sin(T * 2) * .1; this.snow.forEach((o, k) => { const a = o.geometry.attributes.position; for (let n = 0; n < a.count; n++) { let y = a.getY(n) - dt * (k ? .5 : .32); if (y < -1) y += 8; a.setY(n, y); a.setX(n, a.getX(n) + Math.sin(T * .8 + n) * dt * .12); } a.needsUpdate = true; });

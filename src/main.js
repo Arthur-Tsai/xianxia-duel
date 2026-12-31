@@ -16,18 +16,20 @@ let sim = null, me = null, picked = 'yan', diff = 1, mode = 'online', room = nul
 let mouse = { x: S.w / 2, y: S.h / 2, in: false }, lockCam = true, cam = { x: 0, z: 0 }, aiming = -1, amove = false, texts = [], bars = new Map(), held = false, spaceHeld = false;
 const resize = () => { layout(); view.resize(); const d = Math.min(devicePixelRatio, 2); ov.width = S.w * d; ov.height = S.h * d; oc.setTransform(d, 0, 0, d, 0, 0); }; addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200)); resize();
 
+const ART = Object.fromEntries(Object.entries(import.meta.glob('./art/*.webp', { eager: true, query: '?inline', import: 'default' })).map(([k, v]) => [k.slice(6, -5), v]));
 const PORT = view.portraits(HERO_IDS), PURL = Object.fromEntries(HERO_IDS.map(id => [id, PORT[id].toDataURL('image/jpeg', .9)])), face = id => `background-image:url(${PURL[id]})`;
 
 // ---------- 選角 ----------
 const skillText = (s, u) => s.d.replace('{d}', s.dmg ? Math.round(s.dmg(u)) : '');
 const dummy = id => { const b = HEROES[id].base; return { level: 1, maxHp: b.hp, st: { atk: b.atk, ap: 0 } }; };
 function drawMenu() {
-  $('cards').innerHTML = HERO_IDS.map(id => { const h = HEROES[id]; return `<button class="card" data-h="${id}" aria-pressed="${id === picked}" style="--c:${hex(h.c)}"><i class="pt" style="${face(id)}"></i><span><b>${h.n}</b><small>${h.roleN}・${['', '容易上手', '需要練習', '進階'][h.diff]}</small></span></button>`; }).join('');
+  if ($('hero2d').dataset.id !== picked) { const a = $('hero2d'); a.dataset.id = picked; a.src = ART[picked]; a.alt = HEROES[picked].n + '立繪'; a.style.setProperty('--c', hex(HEROES[picked].c2)); a.getAnimations?.().forEach(x => { x.cancel(); x.play(); }); }
+  $('cards').innerHTML = HERO_IDS.map(id => { const h = HEROES[id]; return `<button class="card" data-h="${id}" aria-pressed="${id === picked}" style="--c:${hex(h.c)}"><i class="pt art" style="background-image:url(${ART[id]}),radial-gradient(circle at 50% 30%,${hex(h.c)},#0b1a38 95%)"></i><span><b>${h.n}</b><small>${h.roleN}・${['', '容易上手', '需要練習', '進階'][h.diff]}</small></span></button>`; }).join('');
   $('mode').innerHTML = [['online', '雙人聯機'], ['duel', '單人切磋'], ['five', '五人論道']].map(([k, n]) => `<button role="radio" aria-checked="${k === mode}" data-m="${k}">${n}</button>`).join(''); $('diff').hidden = mode === 'online'; $('joinbox').hidden = mode !== 'online'; $('start').textContent = mode === 'online' ? '開設房間' : '踏入此局';
   $('diff').innerHTML = ['問道', '歷劫', '逆天'].map((n, i) => `<button role="radio" aria-checked="${i === diff}" data-d="${i}">${n}</button>`).join('');
   const h = HEROES[picked], u = dummy(picked); $('detail').innerHTML = `<h2>${h.n}</h2><p class="sub">${h.title}・${h.roleN}</p><ul><li><i class="ic pv">心</i><b>${h.passive.n}</b><p>${h.passive.d}</p></li>${h.skills.map((s, i) => `<li><i class="ic">${skillIcon(picked, i)}</i><b>${s.n}<small>${S.touch ? ['一式', '二式', '絕學', '身法'][i] : KEYS[i]}</small></b><p>${skillText(s, u)}</p></li>`).join('')}</ul>`;
 }
-$('cards').onclick = e => { const b = e.target.closest('[data-h]'); if (b) { picked = b.dataset.h; drawMenu(); view.showHero(picked, HEROES[picked].c2); unlock(); play('cast', .5); } };
+$('cards').onclick = e => { const b = e.target.closest('[data-h]'); if (b) { picked = b.dataset.h; drawMenu(); view.showHero(HEROES[picked].c2); unlock(); play('cast', .5); } };
 $('diff').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { diff = +b.dataset.d; drawMenu(); } };
 $('start').onclick = () => { unlock(); if (S.touch) document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); mode === 'online' ? host() : begin(); };
 $('mode').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { mode = b.dataset.m; drawMenu(); } };
@@ -204,5 +206,5 @@ function netWatch() { if (room?.last && sim && performance.now() - room.last > 2
 let lost = false, lostT; gl.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pad.reset(); if (live() && !room) paused = true; lostT = setTimeout(() => netBox('畫面中斷', '顯示資源被系統收回，請重新載入。', [['reload', '重新載入']]), 5000); });
 gl.addEventListener('webglcontextrestored', () => { clearTimeout(lostT); lost = false; lastT = 0; view.restore(); if (sim && !over && !room) { paused = false; pause(true); } });
 const asked = new URLSearchParams(location.search).get('room'); if (/^\d{6}$/.test(asked || '')) { mode = 'online'; $('code').value = asked; $('join').classList.add('primary'); }
-drawMenu(); view.showHero(picked, HEROES[picked].c2); requestAnimationFrame(loop);
+drawMenu(); view.showHero(HEROES[picked].c2); requestAnimationFrame(loop);
 if (import.meta.env?.DEV) window.__g = { get sim() { return sim; }, get me() { return me; }, get room() { return room; }, get err() { return lastErr; }, view, step, pause: v => (paused = v) };

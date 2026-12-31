@@ -83,3 +83,12 @@ svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-l
 /* 身法：第四招，桌機排在 W 與 R 之間 */
 #skills [data-s="2"]{order:1}#skills [data-u]{order:2}.sk[data-s="3"]{border-style:double;border-width:3px;border-color:#9ccaff}
 .touch #detail{width:51cqw;max-width:480px;max-height:calc(100% - var(--st) - 172px);padding:7px 14px 2px}.touch #detail ul{margin-top:3px}.touch #detail li{margin-bottom:2px;line-height:1.24}.touch #detail li p{font-size:11.5px}.touch #detail .ic{width:26px;height:26px}
+/* 選角 2D 立繪 */
+#menu #hero2d{position:absolute;left:34%;bottom:0;height:min(94cqh,120cqw);translate:-50% 0;pointer-events:none;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--c) 45%,transparent));animation:art .45s ease-out}
+#menu header,#detail,#picker{position:relative;z-index:1}@keyframes art{from{opacity:0;transform:translateX(-26px)}}
+.card .pt.art{background-size:172% auto,cover;background-position:50% 14%,center;height:96px}
+.touch #menu #hero2d{left:27cqw;bottom:92px;height:calc(100cqh - 84px)}.touch .card .pt.art{height:52px;background-size:150% auto,cover;background-position:50% 13%,center}
+@container(max-height:760px){.card .pt.art{height:60px;background-size:122% auto,cover;background-position:50% 21%,center}}
+.touch #menu #hero2d{left:32cqw;bottom:86px}.touch .card .pt.art{height:46px;background-size:114% auto,cover;background-position:50% 22%,center}.touch #menu header p{max-width:11.5em;line-height:1.5}.touch #menu h1{font-size:31px;letter-spacing:.1em}
+#menu #hero2d{left:35%}
+#menu #hero2d{-webkit-mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent)}

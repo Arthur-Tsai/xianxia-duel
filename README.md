@@ -7,6 +7,7 @@
 - 開發：`npm install`、`npm run dev`（http://localhost:5210）
 - 測試：`npm test`
 - 平衡統計：`npm run balance`（電腦互打 24 場，約 2–3 分鐘；`node scripts/balance.js 8` 可少跑幾場）
+- 選角立繪：`src/art/<角色代號>.webp`（780×1040、透明背景），可直接換成自己的圖；`npm run art` 會用 `scripts/art/` 的程式重新繪製並覆蓋
 - 打包：`npm run build`，產生單一檔案 `dist/index.html`，可離線雙擊開啟
 - 部署：推送到 `main` 後，GitHub Actions 會測試並發佈到 GitHub Pages
 

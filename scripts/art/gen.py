@@ -1,0 +1,21 @@
+# 用法：python gen.py 輸出資料夾 種子,種子 [角色...]
+import sys, time, pathlib, numpy as np, openvino_genai as g
+from PIL import Image
+STYLE = "Cinematic film still from a big-budget Chinese fantasy costume drama, 85mm lens portrait photograph, chest-up framing of {who}. Slim face, refined jawline, fair natural skin with real texture, intense calm gaze, detailed realistic eyes. Fine flyaway hair strands. Luxurious layered ancient Chinese silk hanfu with intricate silver-thread embroidery on the collar and shoulders. Moody low-key side lighting with soft shadow across half of the face, muted desaturated colors, film grain, shallow depth of field, {bg}, dark background."
+H = {
+ 'yan': ("a very handsome young East Asian man, a masculine 25 year old swordsman, no makeup, with long jet black hair half tied up in a high ponytail with loose bangs framing the face, held by a small silver crown with a blue gem, strong straight dark eyebrows, narrow intense steel blue eyes, slim sharp jawline, white robe with navy blue collar and engraved silver shoulder armor, sword hilt behind his shoulder", "misty blue mountain peaks at dusk in the background"),
+ 'zhu': ("a beautiful elegant East Asian woman in her twenties with long black hair, ornate golden phoenix crown with dangling tassels, small red flame mark on her forehead, amber eyes, deep red lips, crimson high-collared robe with gold embroidery", "dark blue night with floating orange embers in the background"),
+ 'pan': ("a rugged powerful East Asian warrior man in his late thirties with tanned skin, short well-groomed beard and mustache, thick eyebrows, brown eyes, dark brown hair in a topknot, bronze headband with an amber gem, brown robe with heavy grey stone-like shoulder armor and fur trim", "dusky blue rocky cliffs in the background"),
+ 'ling': ("a beautiful calm East Asian woman archer in her twenties with long black hair with a dark green sheen, one braid over her shoulder, white and jade feathers in her hair, thin silver forehead chain with a green gem, jade green eyes, white and teal high-collared robe with feather shoulder ornaments", "windy blue bamboo valley with drifting feathers in the background"),
+ 'zhi': ("a very handsome mysterious young East Asian man, a 25 year old assassin, lower half of his face covered by a black cloth mask with silver embroidery, long loose black hair with strands falling over his forehead, piercing dark red eyes, thick crimson scarf, black robe with dark silver shoulder armor", "dark blue night with faint red mist in the background"),
+ 'heng': ("a gentle beautiful East Asian healer woman in her early twenties with long dark brown hair, pink and white peach blossoms in her hair, tiny pink flower mark on her forehead, warm hazel green eyes, soft kind smile, white and light green high-collared robe", "blue misty herb garden with glowing green fireflies in the background"),
+ 'lei': ("a very handsome young East Asian man, a proud 24 year old sorcerer, no makeup, with long straight pale silver-lavender hair, half tied up with a small ornate golden hair crown with a violet gem, dark straight eyebrows, dark violet eyes, layered deep purple hanfu robe with crossed collar and gold embroidery", "stormy blue sky with distant violet lightning in the background"),
+ 'shuang': ("an ethereal beautiful East Asian woman in her twenties with long straight snow white hair, delicate silver crown of pointed ice crystals, thin silver forehead chain with a blue gem, icy blue eyes, pale pink lips, white and pale blue ancient hanfu robe with crossed collar, silver embroidery and white fur trim", "snowy blue night with falling snowflakes in the background"),
+}
+out = pathlib.Path(sys.argv[1]); out.mkdir(exist_ok=True); seeds = [int(s) for s in sys.argv[2].split(',')]; ids = sys.argv[3:] or list(H)
+t = time.time(); root = pathlib.Path(__file__).parent
+p = g.Text2ImagePipeline(str(root / 'flux'), 'GPU', CACHE_DIR=str(root / 'cache')); print('load', round(time.time() - t), flush=True)
+for i in ids:
+    for s in seeds:
+        t = time.time(); a = p.generate(STYLE.format(who=H[i][0], bg=H[i][1]), width=768, height=1024, num_inference_steps=6, num_images_per_prompt=1, max_sequence_length=256, generator=g.CppStdGenerator(s))
+        Image.fromarray(np.array(a.data)[0]).save(out / f'{i}_{s}.png'); print(i, s, round(time.time() - t, 1), flush=True)

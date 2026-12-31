@@ -1,0 +1,16 @@
+// 瀏覽器長局測試（開發伺服器）：import('/scripts/browser-soak.js').then(m => m.soak())，結果在 window.__soak
+export function soak(max = 1500) {
+  const g = window.__g, $ = s => document.querySelector(s), R = window.__soak = { errs: [], frames: 0, worst: [], mem: [], done: false }; const rnd = (a, b) => a + Math.random() * (b - a);
+  const box = el => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, ev = (el, t, id, x, y) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, clientX: x, clientY: y, pointerType: 'touch' }));
+  let id = 100, st = null, at = null, stuck = 0, lx = 0, lz = 0; if (!g.sim) $('#start').click(); const ch = new MessageChannel(); g.view.renderer ||= g.view.r;
+  const act = () => { const gl = $('#gl'), W = innerWidth, H = innerHeight, me = g.me; if (!me) return;
+    if (!st) { st = { id: ++id, x: W * .2, y: H * .6 }; ev(gl, 'pointerdown', st.id, st.x, st.y); } const foe = g.sim.heroes.find(h => h.team !== me.team && h.alive) || { x: 80, z: 0 }, a = Math.atan2(foe.z - me.z, foe.x - me.x) + rnd(-.9, .9); ev(window, 'pointermove', st.id, st.x + Math.cos(a) * 50, st.y + Math.sin(a) * 50);
+    if (Math.random() < .15) { ev(window, 'pointerup', st.id, st.x, st.y); st = null; }
+    if (!at) { const b = document.querySelectorAll('[data-atk]')[Math.random() * 3 | 0], [x, y] = box(b); at = ++id; ev(b, 'pointerdown', at, x, y); } else if (Math.random() < .4) { ev(window, 'pointerup', at, 0, 0); at = null; }
+    const bs = document.querySelectorAll('#skills button'); if (bs.length && Math.random() < .5) { const b = bs[Math.random() * (Math.random() < .1 ? 6 : 3) | 0], [x, y] = box(b), k = ++id; ev(b, 'pointerdown', k, x, y); if (Math.random() < .5) ev(window, 'pointermove', k, x + rnd(-60, 60), y + rnd(-60, 60)); ev(window, Math.random() < .1 ? 'pointercancel' : 'pointerup', k, x, y); }
+    if (Math.random() < .02) $('#gold').click(); if (Math.random() < .1) { const q = document.querySelectorAll('[data-buy]:not([disabled])'); q[Math.random() * q.length | 0]?.click(); } if (Math.random() < .02) $('#bd').click(); };
+  addEventListener('error', e => R.errs.push('window: ' + e.message));
+  ch.port1.onmessage = () => { const t0 = performance.now(); while (performance.now() - t0 < 40) { const s = g.sim; if (!s || s.winner >= 0 || s.time > max || R.errs.length > 5) { R.done = true; R.time = s?.time; R.win = s?.winner; return; } const t = performance.now(); try { if (R.frames % 4 === 0) act(); g.step(.1); } catch (e) { R.errs.push(`${s.time | 0}s ${e.stack}`); } const d = performance.now() - t; R.worst.push([+d.toFixed(0), s.time | 0]); if (R.worst.length > 60) { R.worst.sort((a, b) => b[0] - a[0]); R.worst.length = 12; }
+      const me = g.me; if (me?.alive && me.stick && Math.hypot(me.x - lx, me.z - lz) < .02 && !me.buffs.some(b => b.stun || b.root) && !me.lock) { if (++stuck === 20) (R.stuck ||= []).push([me.x | 0, me.z | 0, s.time | 0]); } else stuck = 0; if (me) { lx = me.x; lz = me.z; }
+      if (R.frames++ % 600 === 0) { const i = g.view.renderer?.info; R.mem.push([s.time | 0, i?.memory.geometries, i?.memory.textures, i?.programs?.length, i?.render.calls, g.view.scene.children.length, Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6)]); } } ch.port2.postMessage(0); }; ch.port2.postMessage(0);
+}

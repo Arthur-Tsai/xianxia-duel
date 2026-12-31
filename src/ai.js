@@ -7,11 +7,12 @@ export function teamPlan(s, team) {
   const foe = 1 - team, core = CORES[team], us = s.heroes.filter(h => h.team === team && h.alive), them = s.heroes.filter(h => h.team === foe && h.alive);
   const near = s.units.filter(u => u.alive && u.team === foe && dist(u, core) < 26 && u.vis[team]);
   if (near.some(u => u.type === 'hero') || near.length > 5) return { kind: 'defend', t: 4 };
+  if (s.mode === 'duel') return { kind: 'lane', t: 6 };
   const beast = s.camps.at(-1).unit, adv = us.length - them.length;
   if (beast && us.length >= 4 && s.time > 270 && (adv >= 1 || beast.hp < beast.maxHp * .6 || s.rnd() < .22)) return { kind: 'beast', t: 16 };
   if (s.time > 450 || adv >= 3) {
     let best = 1, bv = -1e9;
-    for (let l = 0; l < 3; l++) { const n = towersOf(s, foe).filter(t => t.lane === l).length, v = -n * 10 + (l === 1 ? 3 : 0) + s.rnd() * 5; if (v > bv) { bv = v; best = l; } }
+    for (const l of s.lanes) { const n = towersOf(s, foe).filter(t => t.lane === l).length, v = -n * 10 + (l === 1 ? 3 : 0) + s.rnd() * 5; if (v > bv) { bv = v; best = l; } }
     return { kind: 'push', lane: best, t: 28 };
   }
   return { kind: 'lane', t: 6 };
@@ -56,9 +57,13 @@ export function aiThink(s, u) {
       if (ratio < .75 && cd < 13) { const a = Math.atan2(home.z - u.z, home.x - u.x); defend(s, u, close, cd, home); const p = s.nav.free(u.x + Math.cos(a) * 9, u.z + Math.sin(a) * 9); return go(p.x, p.z); }
     }
   }
+  // 順路撿靈物
+  if (!foes.length && (hp < .85 || !s.units.some(m => m.type === 'minion' && m.alive && m.team === foe && dist(m, u) < u.st.range + 5))) { const p = s.picks.filter(p => p.ready && dist(p, u) < (s.mode === 'duel' ? 22 : 9) && (u.team ? p.x > -2 : p.x < 2)).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (p) return go(p.x, p.z); }
   // 古鐘
-  const b = s.bell; if (b.ready && plan.kind !== 'defend' && plan.kind !== 'beast' && ratio > .8) { const cand = s.heroes.filter(h => h.team === u.team && h.alive && (!h.isPlayer || h.bot) && !h.ai.retreat && h.role !== 2).sort((p, q) => dist(p, b) - dist(q, b)).slice(0, 2); if (cand.includes(u) && dist(u, b) < 48) { if (dist(u, b) < 2.5) { u.order = null; return; } return go(b.x + (u.team ? 1 : -1), b.z); } }
+  const b = s.bell; if (b.ready && plan.kind !== 'defend' && plan.kind !== 'beast' && ratio > .8) { const cand = s.heroes.filter(h => h.team === u.team && h.alive && (!h.human || h.bot) && !h.ai.retreat && h.role !== 2).sort((p, q) => dist(p, b) - dist(q, b)).slice(0, 2); if (cand.includes(u) && dist(u, b) < 48) { if (dist(u, b) < 2.5) { u.order = null; return; } return go(b.x + (u.team ? 1 : -1), b.z); } }
   if (plan.kind === 'beast' && u.role !== 0) { const m = s.camps.at(-1).unit; if (m) { const c = s.heroes.filter(h => h.team === u.team && h.alive && dist(h, m) < 14).length; if (c >= 3 || m.target) { if (dist(u, m) < 14) { farmCast(s, u, m); return hitT(m); } } return go(m.x + (u.team ? 9 : -9), m.z + 2); } }
+  // 一對一：兵線空檔去打附近野怪
+  if (s.mode === 'duel' && !foes.length && hp > .55 && !s.units.some(m => m.type === 'minion' && m.alive && m.team === foe && m.vis[u.team] && dist(m, u) < 24)) { const c = s.camps.filter(c => c.unit && c.side === u.team && dist(c, u) < 32 && Math.abs(c.z) < 26).sort((a, b) => dist(a, u) - dist(b, u))[0]; if (c) { const m = c.unit; if (dist(m, u) < u.st.range + 5) { farmCast(s, u, m); return m.alive && hitT(m); } return go(c.x, c.z); } }
   if (u.role === 'jungle' && !(plan.kind === 'push' && s.time > 560) && plan.kind !== 'defend') { if (jungle(s, u, go, hitT, foes)) return; }
   let lane = u.role === 'jungle' ? 1 : u.role;
   if (plan.kind === 'push' && !(u.role === 0 && plan.lane !== 0 && s.time < 780)) lane = plan.lane;

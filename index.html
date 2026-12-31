@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>霄燼錄</title><meta name="claude:search" content="霄燼錄：原創修仙題材 5v5 MOBA 遊戲，單人對電腦。選一位修士，沿三路擊碎敵方劍碑與靈脈。雲海浮島月夜 3D 斜俯視畫面，手機以搖桿和技能鍵操作，電腦用滑鼠鍵盤。An original 5v5 three-lane MOBA battle arena game against bots, playable on phones."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap"><link rel="stylesheet" href="/src/style.css"></head>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>霄燼錄</title><meta name="claude:search" content="霄燼錄：原創修仙題材 MOBA 遊戲，可用房號與朋友線上一對一，也能單人對電腦。選一位修士，擊碎敵方劍碑與靈脈。雲海浮島月夜 3D 斜俯視畫面，手機以搖桿和技能鍵操作，電腦用滑鼠鍵盤。An original MOBA battle arena game with online 1v1 duels by room code and 5v5 against bots, playable on phones."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap"><link rel="stylesheet" href="/src/style.css"></head>
 <body><div id="app">
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <main id="menu">
   <header><h1>霄燼錄</h1><p>雲海之上，兩宗爭一脈。擊碎劍碑，斷其靈脈。</p></header>
   <section id="detail"></section>
   <section id="picker"><div id="cards"></div>
-    <div class="row"><div id="diff" role="radiogroup" aria-label="電腦難度"></div><button id="start" class="primary">踏入此局</button></div>
+    <div class="row"><div id="mode" role="radiogroup" aria-label="對戰模式"></div><div id="joinbox"><input id="code" inputmode="numeric" maxlength="6" placeholder="六位房號" aria-label="房號" autocomplete="off"><button id="join">加入</button></div><div id="diff" role="radiogroup" aria-label="電腦難度"></div><button id="start" class="primary">踏入此局</button></div>
   </section>
 </main>
 <div id="hud" hidden>

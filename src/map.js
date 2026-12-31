@@ -21,8 +21,11 @@ export const WALLS = [...left, ...left.map(([a, b, c, d, r]) => [-a, b, -c, d, r
 const lb = [[-18, -43, 2.6], [-46, -40, 2.4], [-18, -4, 2.4], [-26, -24, 2.2], [-9, -20, 2.6], [-18, 50, 2.6], [-46, 40, 2.4], [-18, 9, 2.4], [-26, 27, 2.2], [-10, 30, 2.6]];
 export const BUSHES = [...lb, ...lb.map(([x, z, r]) => [-x, z, r])];
 
-const camps = [[-52, -24, 'fox'], [-31, -17, 'deer'], [-30, -31, 'boar'], [-52, south(-24), 'boar'], [-31, south(-17), 'toad'], [-30, south(-31), 'fox']];
+const camps = [[-52, -24, 'fox'], [-31, -17, 'deer'], [-30, -31, 'boar'], [-52, south(-24), 'boar'], [-31, south(-17), 'toad'], [-30, south(-31), 'fox'], [-20, -12, 'wisp'], [-20, 17, 'wisp'], [-44, -16, 'golem'], [-43, 18, 'golem']];
 export const CAMPS = [...camps.map(([x, z, k]) => ({ x, z, kind: k, side: 0 })), ...camps.map(([x, z, k]) => ({ x: -x, z, kind: k, side: 1 }))];
+// 靈物：走過即可拾取，過一陣子重生
+const picks = [[-36, 4, 'herb'], [-66, -12, 'herb'], [-10, -10, 'orb'], [-10, 12, 'orb'], [-44, -34, 'ore'], [-44, 34, 'ore']];
+export const PICKUPS = [...picks.map(([x, z, kind]) => ({ x, z, kind })), ...picks.map(([x, z, kind]) => ({ x: -x, z, kind })), { x: 0, z: -37, kind: 'orb' }, { x: 0, z: 37, kind: 'orb' }];
 export const BEAST = { x: 0, z: 22 };
 export const BELL = { x: 0, z: -22, r: 4.5 };
 

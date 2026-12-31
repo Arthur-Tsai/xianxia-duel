@@ -1,4 +1,4 @@
-import { LANES, CAMPS, BEAST, BELL, TOWERS, CORES, SPAWN, WALLS, Nav, bushAt, clamp, dist, closestOnSeg, HW, HH } from './map.js';
+import { LANES, CAMPS, PICKUPS, BEAST, BELL, TOWERS, CORES, SPAWN, WALLS, Nav, bushAt, clamp, dist, closestOnSeg, HW, HH } from './map.js';
 import { HEROES } from './heroes.js';
 import { ITEMS, BUILDS, itemCost } from './items.js';
 import { aiThink, teamPlan } from './ai.js';
@@ -7,33 +7,44 @@ export const DT = 1 / 30;
 export const MAX_LEVEL = 15;
 export const REALMS = ['聚息', '凝脈', '化海', '照神', '通霄'];
 export const realm = l => REALMS[Math.ceil(l / 3) - 1] + ['初期', '中期', '圓滿'][(l - 1) % 3];
-export const xpNeed = l => 100 + 45 * l;
+export const xpNeed = l => 80 + 30 * l;
 const SKILL_LV = [1, 2, 4];
 const MINION = {
-  melee: { hp: 460, atk: 15, as: .8, range: 2, r: .6, gold: 38, xp: 34 },
-  ranged: { hp: 290, atk: 24, as: .7, range: 8, r: .55, gold: 30, xp: 28 },
-  elite: { hp: 1300, atk: 48, as: .7, range: 2.4, r: .95, gold: 70, xp: 60 },
+  melee: { hp: 460, atk: 15, as: .8, range: 2, r: .6, gold: 38, xp: 40 },
+  ranged: { hp: 290, atk: 24, as: .7, range: 8, r: .55, gold: 30, xp: 34 },
+  elite: { hp: 1300, atk: 48, as: .7, range: 2.4, r: .95, gold: 70, xp: 75 },
 };
 const MONSTER = {
-  fox: { n: '霧尾靈狐', hp: 900, atk: 34, r: .9, gold: 75, xp: 110, cd: 65 },
-  boar: { n: '炎脊山彘', hp: 1150, atk: 42, r: 1.1, gold: 85, xp: 125, cd: 65 },
-  deer: { n: '赤角靈鹿', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'red' },
-  toad: { n: '碧晶寒蟾', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 160, cd: 90, buff: 'blue' },
+  wisp: { n: '螢燼小妖', hp: 480, atk: 22, r: .7, gold: 45, xp: 90, cd: 35 },
+  golem: { n: '苔紋石靈', hp: 1050, atk: 36, r: 1.1, gold: 80, xp: 145, cd: 50 },
+  fox: { n: '霧尾靈狐', hp: 850, atk: 34, r: .9, gold: 75, xp: 130, cd: 50 },
+  boar: { n: '炎脊山彘', hp: 1050, atk: 40, r: 1.1, gold: 85, xp: 145, cd: 50 },
+  deer: { n: '赤角靈鹿', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 190, cd: 75, buff: 'red' },
+  toad: { n: '碧晶寒蟾', hp: 1500, atk: 48, r: 1.2, gold: 100, xp: 190, cd: 75, buff: 'blue' },
   beast: { n: '玄淵蛟', hp: 7500, atk: 150, r: 2.6, gold: 150, xp: 250, cd: 180 },
 };
 
+export const PICKUP = {
+  herb: { n: '朝露草', cd: 45, xp: 45, heal: .18, c: 0x9df08a },
+  orb: { n: '聚靈珠', cd: 40, xp: 100, c: 0x9fd4ff },
+  ore: { n: '靈石簇', cd: 55, xp: 40, gold: 80, c: 0xffd86b },
+};
+export const TEAM_N = ['霜霄宗', '赤淵教'];
+
+// mode：'five' 三路五人，'duel' 只走中路的一對一。human：由真人操控的英雄（單機為 player，聯機時雙方都是）
 export class Sim {
-  constructor({ blue, red, player = -1, difficulty = 1, seed = Date.now() }) {
+  constructor({ blue, red, player = -1, difficulty = 1, seed = Date.now(), mode = 'five', humans = [] }) {
+    this.mode = mode; this.lanes = mode === 'duel' ? [1] : [0, 1, 2];
     this.seed = seed >>> 0; this.time = 0; this.units = []; this.heroes = []; this.projs = []; this.zones = []; this.events = []; this.timers = [];
     this.id = 1; this.difficulty = difficulty; this.kills = [0, 0]; this.winner = -1; this.nextWave = 10; this.wave = 0; this.frame = 0;
     this.nav = new Nav(); this.plans = [{ kind: 'lane', t: 0 }, { kind: 'lane', t: 0 }]; this.teamBuff = [0, 0]; this.bellTeam = [0, 0]; this.reveal = [0, 0];
     this.bell = { ...BELL, ready: false, next: 120, prog: 0, team: -1 }; this.firstBlood = false;
-    for (const t of TOWERS) this.add({ type: 'tower', ...t, r: 1.6, hp: t.tier === 1 ? 3000 : 3600, base: { atk: t.tier === 1 ? 150 : 175, as: .85, range: 12, armor: 45, mr: 45 }, big: 1 });
-    for (const c of CORES) this.add({ type: 'core', ...c, r: 3, hp: 5500, base: { atk: 190, as: 1, range: 13, armor: 45, mr: 45 }, big: 1 });
+    const bk = mode === 'duel' ? .6 : 1; for (const t of TOWERS) if (this.lanes.includes(t.lane)) this.add({ type: 'tower', ...t, r: 1.6, hp: (t.tier === 1 ? 3000 : 3600) * bk, base: { atk: t.tier === 1 ? 150 : 175, as: .85, range: 12, armor: 45, mr: 45 }, big: 1 });
+    for (const c of CORES) this.add({ type: 'core', ...c, r: 3, hp: 5500 * bk, base: { atk: 190, as: 1, range: 13, armor: 45, mr: 45 }, big: 1 });
     this.rebuildNav();
-    this.camps = CAMPS.map((c, i) => ({ ...c, i, next: 30, unit: null })); this.camps.push({ ...BEAST, i: this.camps.length, kind: 'beast', side: 2, next: 240, unit: null });
-    [blue, red].forEach((ids, team) => { const roles = assignRoles(ids); ids.forEach((h, i) => this.addHero(h, team, roles[i], team === 0 && i === player)); });
-    this.player = this.heroes.find(h => h.isPlayer) || null;
+    this.camps = CAMPS.map((c, i) => ({ ...c, i, next: 30, unit: null })); this.camps.push({ ...BEAST, i: this.camps.length, kind: 'beast', side: 2, next: 240, unit: null }); this.picks = PICKUPS.map((p, i) => ({ ...p, i, ready: false, next: 20 }));
+    [blue, red].forEach((ids, team) => { const roles = mode === 'duel' ? ids.map(() => 1) : assignRoles(ids); ids.forEach((h, i) => this.addHero(h, team, roles[i], team === 0 && i === player)); });
+    this.player = this.heroes.find(h => h.isPlayer) || null; for (const h of this.heroes) h.human = h.isPlayer || humans.includes(h.team);
     this.updateVision();
   }
   rnd() { let t = this.seed = (this.seed + 0x6d2b79f5) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -120,25 +131,25 @@ export class Sim {
     return real;
   }
   heal(src, u, v, quiet) { if (!u.alive) return; v *= 1 + (quiet ? 0 : src.st.healPct || 0); const a = Math.min(v, u.maxHp - u.hp); u.hp += a; if (a > 5) { this.emit('heal', { x: u.x, z: u.z, amt: Math.round(a), tgt: u, src }); if (!quiet) this.fx('heal', { u }); } }
-  gainXp(h, v) { if (h.level >= MAX_LEVEL) return; h.xp += v; while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) { h.xp -= xpNeed(h.level); h.level++; this.recalc(h); this.emit('level', { u: h }); } }
-  gold(h, v, x, z) { h.gold += v; if (h.isPlayer) this.emit('gold', { amt: Math.round(v), x, z }); }
+  gainXp(h, v) { if (h.level >= MAX_LEVEL) return; h.xp += v * (this.mode === 'duel' ? .6 : 1); while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) { h.xp -= xpNeed(h.level); h.level++; this.recalc(h); this.emit('level', { u: h }); } }
+  gold(h, v, x, z) { h.gold += v; if (h.human) this.emit('gold', { u: h, amt: Math.round(v), x, z }); }
   kill(t, src) {
     t.alive = false; t.hp = 0; t.deadAt = this.time; t.buffs = []; t.path = null; t.dash = null; t.wind = 0; this.emit('death', { u: t, src });
     const near = team => this.heroes.filter(h => h.alive && h.team === team && dist(h, t) < 17);
     if (t.type === 'minion') {
-      const hs = near(1 - t.team), c = MINION[t.kind], k = hs.length;
-      for (const h of hs) { this.gainXp(h, c.xp * (k > 1 ? 1.25 : 1) / k); if (h === src) { h.cs++; this.gold(h, c.gold, t.x, t.z); } else this.gold(h, c.gold * .4 / k, t.x, t.z); }
+      const hs = near(1 - t.team), c = MINION[t.kind], k = hs.length, sh = k > 1 ? 1.45 / k : 1;
+      for (const h of hs) { this.gainXp(h, c.xp * sh); if (h === src) { h.cs++; this.gold(h, c.gold, t.x, t.z); } else this.gold(h, c.gold * .4 / k, t.x, t.z); }
     } else if (t.type === 'monster') {
       const c = MONSTER[t.kind]; t.camp.next = this.time + c.cd; t.camp.unit = null;
       if (src.type === 'hero') {
         if (t.kind === 'beast') {
           this.teamBuff[src.team] = this.time + 90; for (const h of this.heroes) if (h.team === src.team) { this.gold(h, c.gold, h.x, h.z); this.gainXp(h, c.xp); this.recalc(h); }
-          this.emit('announce', { text: '玄淵蛟伏誅！全隊威能大漲，符兵獲得強化', team: src.team, big: 1 });
+          this.emit('announce', { text: '玄淵蛟伏誅！擊殺方威能大漲，符兵獲得強化', team: src.team, big: 1 });
         } else { src.cs++; this.gold(src, c.gold, t.x, t.z); for (const h of near(src.team)) this.gainXp(h, h === src ? c.xp : c.xp * .3); if (c.buff === 'red') this.buff(src, { id: 'red', dur: 75, mods: { atk: 12, ap: 18 }, burnHit: 1 }); if (c.buff === 'blue') this.buff(src, { id: 'blue', dur: 75, mods: { mregPct: 1.5, cdr: .1 } }); }
       }
     } else if (t.type === 'tower') {
       const e = 1 - t.team; for (const h of this.heroes) if (h.team === e) { this.gold(h, 120 + (dist(h, t) < 18 ? 80 : 0), h.x, h.z); this.gainXp(h, 60); }
-      this.rebuildNav(); this.emit('announce', { text: t.team === 0 ? '我方劍碑崩毀' : '擊碎敵方劍碑！', team: e }); this.plans[0].t = this.plans[1].t = 0;
+      this.rebuildNav(); this.emit('announce', { text: '擊碎敵方劍碑！', alt: '我方劍碑崩毀', team: e }); this.plans[0].t = this.plans[1].t = 0;
     } else if (t.type === 'core') { this.winner = 1 - t.team; this.emit('end', { winner: this.winner, u: t }); }
     else if (t.type === 'hero') {
       let killer = src.type === 'hero' ? src : null; const recent = [...t.hurtBy].filter(([, tm]) => this.time - tm < 10).sort((a, b) => b[1] - a[1]).map(([id]) => this.heroes.find(h => h.id === id));
@@ -193,7 +204,7 @@ export class Sim {
     if (this.winner >= 0) return; const dt = DT; this.time += dt; this.frame++;
     for (const t of this.timers) if (t.t <= this.time) t.fn(); this.timers = this.timers.filter(t => t.t > this.time);
     if (this.time >= this.nextWave) this.spawnWave();
-    this.updateCamps(); this.updateBell(dt);
+    this.updateCamps(); this.updateBell(dt); this.updatePicks();
     if (this.frame % 5 === 0) this.updateVision();
     for (let i = 0; i < 2; i++) if ((this.plans[i].t -= dt) <= 0) this.plans[i] = teamPlan(this, i);
     for (const u of this.units) { u.px = u.x; u.pz = u.z; }
@@ -203,8 +214,8 @@ export class Sim {
   }
   respawn(u) { const s = SPAWN[u.team]; u.alive = true; u.x = u.px = s.x; u.z = u.pz = s.z; u.hp = u.maxHp; u.mp = u.maxMp; u.buffs = []; u.lock = 0; this.recalc(u); u.hp = u.maxHp; this.emit('spawn', { u }); }
   spawnWave() {
-    this.wave++; this.nextWave = this.time + 26; const mins = this.time / 60, k = 1 + mins * .075 + Math.max(0, mins - 13) * .16;
-    for (let team = 0; team < 2; team++) for (let lane = 0; lane < 3; lane++) {
+    this.wave++; this.nextWave = this.time + 26; const mins = this.time / 60, k = 1 + mins * .075 + (this.mode === 'duel' ? Math.max(0, mins - 6) * .22 : Math.max(0, mins - 13) * .16);
+    for (let team = 0; team < 2; team++) for (const lane of this.lanes) {
       const super_ = this.units.some(t => t.type === 'tower' && !t.alive && t.team !== team && t.lane === lane && t.tier === 2), emp = this.teamBuff[team] > this.time || this.bellTeam[team] > this.time;
       const list = ['melee', 'melee', 'melee', 'ranged', 'ranged']; if (super_ || emp || this.wave % 4 === 0) list.push('elite');
       const pts = team ? [...LANES[lane]].reverse() : LANES[lane];
@@ -218,12 +229,20 @@ export class Sim {
       if (c.kind === 'beast') this.emit('announce', { text: '玄淵蛟自南側寒潭甦醒', team: 2 });
     }
   }
+  updatePicks() {
+    for (const p of this.picks) {
+      if (!p.ready) { if (this.time >= p.next) p.ready = true; continue; }
+      const u = this.heroes.find(h => h.alive && Math.hypot(h.x - p.x, h.z - p.z) < 1.9); if (!u) continue; const c = PICKUP[p.kind];
+      p.ready = false; p.next = this.time + c.cd; this.gainXp(u, c.xp); if (c.gold) this.gold(u, c.gold, p.x, p.z); if (c.heal) { this.heal(u, u, u.maxHp * c.heal); u.mp = Math.min(u.maxMp, u.mp + u.maxMp * c.heal); }
+      this.emit('pick', { u, kind: p.kind, x: p.x, z: p.z });
+    }
+  }
   updateBell(dt) {
     const b = this.bell; if (!b.ready) { if (this.time >= b.next) { b.ready = true; b.prog = 0; this.emit('announce', { text: '北側問心鐘甦醒，入陣 5 息即可敲響', team: 2 }); } return; }
     const n = [0, 0]; for (const h of this.heroes) if (h.alive && dist(h, b) < b.r) n[h.team]++;
     if (n[0] && n[1]) return; const t = n[0] ? 0 : n[1] ? 1 : -1;
     if (t < 0) { b.prog = Math.max(0, b.prog - dt); return; } if (b.team !== t) { b.team = t; b.prog = 0; } b.prog += dt / 5 * (1 + .2 * (n[t] - 1));
-    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x59c7ae }); this.emit('announce', { text: `${t ? '赤淵教' : '霜霄宗'}敲響問心鐘！敵蹤盡現，符兵強化`, team: t, big: 1 }); }
+    if (b.prog >= 1) { b.ready = false; b.next = this.time + 130; b.prog = 0; this.bellTeam[t] = this.time + 40; this.reveal[t] = this.time + 12; for (const h of this.heroes) if (h.team === t) this.gold(h, 60, h.x, h.z); this.fx('ring', { x: b.x, z: b.z, r: 18, c: t ? 0xe06a4a : 0x59c7ae }); this.emit('announce', { text: `${TEAM_N[t]}敲響問心鐘！敵蹤盡現，符兵強化`, team: t, big: 1 }); }
   }
   updateVision() {
     const vs = [[], []]; for (const u of this.units) if (u.alive && u.team < 2) vs[u.team].push([u, bushAt(u.x, u.z)]);
@@ -245,7 +264,7 @@ export class Sim {
     if (u.type === 'hero') this.actHero(u, dt); else if (u.type === 'minion') this.actMinion(u, dt); else if (u.type === 'monster') this.actMonster(u, dt); else this.actTower(u);
   }
   updateHero(u, dt) {
-    if (this.time > 10) u.gold += 2.6 * dt; const sp = SPAWN[u.team], home = dist(u, sp) < 9; const f = home ? .14 * dt : 0;
+    if (this.time > 10) { u.gold += 2.6 * dt; this.gainXp(u, 1.4 * dt); } const sp = SPAWN[u.team], home = dist(u, sp) < 9; const f = home ? .14 * dt : 0;
     u.hp = Math.min(u.maxHp, u.hp + u.st.regen * dt + f * u.maxHp); u.mp = Math.min(u.maxMp, u.mp + u.st.mreg * dt + f * u.maxMp);
     for (let i = 0; i < 3; i++) if (u.cds[i] > 0) u.cds[i] -= dt; for (let i = 0; i < 2; i++) if (u.sumCd[i] > 0) u.sumCd[i] -= dt;
     if (this.frame % 30 === u.id % 30) {
@@ -256,7 +275,7 @@ export class Sim {
       for (const h of this.heroes) if (h.team !== u.team && h.alive && dist(h, sp) < 9) this.damage({ team: u.team, st: {}, type: 'core' }, h, h.maxHp * .08, 't');
     }
     if (u.recall > 0) { u.recall -= dt; if (u.recall <= 0) { u.recall = 0; this.fx('burst', { x: u.x, z: u.z, r: 2, c: 0xbfeee0 }); this.blink(u, sp.x, sp.z); } }
-    if (!u.isPlayer || u.bot) { u.ai.t -= dt; if (u.ai.t <= 0) { u.ai.t = this.aiSkill(u) ? .22 : .42; aiThink(this, u); } }
+    if (!u.human || u.bot) { u.ai.t -= dt; if (u.ai.t <= 0) { u.ai.t = this.aiSkill(u) ? .22 : .42; aiThink(this, u); } }
   }
   // 敵方依難度反應；隊友固定為普通水準
   aiSkill(u) { return u.team === 0 && this.player ? 1 : this.difficulty; }
@@ -277,7 +296,7 @@ export class Sim {
     if (o?.type === 'attack') { const t = o.target; if (!this.canHit(u, t) || !t.vis[u.team]) { u.order = null; u.path = null; } else return this.engage(u, t, dt); }
     if (o?.type === 'amove') { const t = this.acquire(u, u.st.range + 3); if (t) return this.engage(u, t, dt); if (!u.path?.length) { if (Math.hypot(o.x - u.x, o.z - u.z) < 1.5) { u.order = null; return; } u.path = this.nav.path(u.x, u.z, o.x, o.z); if (!u.path.length) u.order = null; } this.follow(u, dt); return; }
     if (o?.type === 'move') { this.follow(u, dt); if (!u.path?.length) u.order = null; return; }
-    if (!o && u.isPlayer && !u.bot) { const t = this.acquire(u, u.st.range + 1); if (t && this.inRange(u, t) && u.atkCd <= 0) this.startAttack(u, t); }
+    if (!o && u.human && !u.bot) { const t = this.acquire(u, u.st.range + 1); if (t && this.inRange(u, t) && u.atkCd <= 0) this.startAttack(u, t); }
   }
   acquire(u, r) {
     let b = null, bs = 1e9;
@@ -295,7 +314,8 @@ export class Sim {
       if (!t || t.type === 'hero' || t.type === 'tower') { let bs = 1e9; for (const e of this.units) { if (e.team === u.team || e.team === 2 || !this.canHit(u, e) || !e.vis[u.team]) continue; const d = dist(u, e); if (d > 9 + e.r) continue; const s = d + (e.type === 'minion' ? 0 : e.type === 'hero' ? (e.lastFight > this.time - 1.5 ? 1 : 7) : 5); if (s < bs) { bs = s; t = e; } } }
       u.target = t;
     }
-    const t = u.target; if (t && t.alive) { if (this.inRange(u, t)) { if (u.atkCd <= 0) this.startAttack(u, t); } else this.toward(u, t.x, t.z, dt); return; }
+    const t = u.target; if (t && t.alive) { u.path = null; if (this.inRange(u, t)) { if (u.atkCd <= 0) this.startAttack(u, t); } else this.toward(u, t.x, t.z, dt); return; }
+    if (u.path?.length) return this.follow(u, dt); if (Math.hypot(u.x - (u.sx ?? 999), u.z - u.sz) > .5) { u.sx = u.x; u.sz = u.z; u.stuckT = 0; } else if ((u.stuckT += dt) > 1) { u.stuckT = 0; const l = LANES[u.lane], [gx, gz] = l[u.team ? l.length - 1 - u.wp : u.wp]; u.path = this.nav.path(u.x, u.z, gx, gz); }
     const pts = LANES[u.lane], n = pts.length, i = u.team ? n - 1 - u.wp : u.wp; const [x, z] = pts[clamp(i, 0, n - 1)];
     const core = CORES[1 - u.team]; if (u.wp >= n - 1 && Math.hypot(x - u.x, z - u.z) < 4) { this.toward(u, core.x, core.z, dt); return; }
     if (Math.hypot(x - u.x, z - u.z) < 4 || (u.wp < n - 1 && u.wp > 0 && (u.team ? u.x < x - 1 : u.x > x + 1) && Math.abs(x) < 63)) u.wp = Math.min(n - 1, u.wp + 1); this.toward(u, x, z, dt);
@@ -352,11 +372,13 @@ export class Sim {
   collide() {
     const us = this.units, n = us.length;
     for (let i = 0; i < n; i++) { const a = us[i]; if (!a.alive || a.big || a.dash || a.type === 'tower') continue; for (let j = i + 1; j < n; j++) { const b = us[j]; if (b.type !== a.type || !b.alive || b.dash) continue; const dx = b.x - a.x; if (dx > 2.5 || dx < -2.5) continue; const dz = b.z - a.z, m = (a.r + b.r) * .9, d2 = dx * dx + dz * dz; if (d2 >= m * m) continue; const d = Math.sqrt(d2) || .01, p = (m - d) * .25, nx = d2 ? dx / d : 1, nz = d2 ? dz / d : 0; a.x -= nx * p; a.z -= nz * p; b.x += nx * p; b.z += nz * p; } }
-    for (const u of us) {
-      if (!u.alive || u.dash || u.type === 'tower' || u.type === 'core' || u.big) continue; u.x = clamp(u.x, -HW + 1.5, HW - 1.5); u.z = clamp(u.z, -HH + 1.5, HH - 1.5);
+    for (const u of us) this.confine(u);
+  }
+  // 讓單位留在地圖內，並推出牆壁與建築
+  confine(u) {
+      if (!u.alive || u.dash || u.type === 'tower' || u.type === 'core' || u.big) return; u.x = clamp(u.x, -HW + 1.5, HW - 1.5); u.z = clamp(u.z, -HH + 1.5, HH - 1.5);
       if (this.nav.near[this.nav.cell(u.x, u.z)]) for (const w of WALLS) { if (Math.abs(u.x - w[0]) > 22) continue; const [cx, cz] = closestOnSeg(u.x, u.z, w[0], w[1], w[2], w[3]), d = Math.hypot(u.x - cx, u.z - cz), m = w[4] + u.r * .7; if (d < m) { const k = m / (d || .01); u.x = cx + (u.x - cx) * k; u.z = cz + (u.z - cz) * k; } }
       for (const o of this.blocks) { const dx = u.x - o.x; if (dx > 6 || dx < -6) continue; const dz = u.z - o.z, d = Math.hypot(dx, dz), m = o.r + u.r * .7; if (d < m) { const k = m / (d || .01), sl = u.type === 'minion' ? .06 : 0; u.x = o.x + dx * k - dz * sl; u.z = o.z + dz * k + dx * sl; } }
-    }
   }
 }
 
